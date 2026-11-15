@@ -1,0 +1,280 @@
+erDiagram
+    USERS ||--o| WORKSPACES : owns
+    USERS |o--o{ STUDENTS : linked
+    USERS ||--o{ COURSES : creates
+    USERS ||--o{ JOIN_REQUESTS : submits
+    USERS |o--o{ AUDIT_LOGS : acts
+    WORKSPACES ||--o{ STUDENTS : has
+    WORKSPACES ||--o{ CLASSES : has
+    WORKSPACES ||--o{ COURSES : has
+    WORKSPACES |o--o{ AUDIT_LOGS : scopes
+
+    CLASSES ||--o{ CLASS_MEMBERS : contains
+    STUDENTS ||--o{ CLASS_MEMBERS : joins
+    CLASSES ||--o{ INVITE_CODES : issues
+    CLASSES ||--o{ JOIN_REQUESTS : receives
+    INVITE_CODES |o--o{ JOIN_REQUESTS : via
+    STUDENTS |o--o{ JOIN_REQUESTS : matched_to
+    CLASSES ||--o{ CLASS_SESSIONS : schedules
+    CLASS_SESSIONS ||--o{ ATTENDANCE : records
+    STUDENTS ||--o{ ATTENDANCE : has
+
+    COURSES ||--o{ COURSE_SECTIONS : contains
+    COURSE_SECTIONS ||--o{ LESSONS : contains
+    LESSONS ||--o{ LESSON_ASSETS : has
+    CLASSES ||--o{ CLASS_COURSES : uses
+    COURSES ||--o{ CLASS_COURSES : shared_with
+
+    COURSES ||--o{ COURSE_OFFERINGS : sells_as
+    CLASSES |o--o{ COURSE_OFFERINGS : linked_cohort
+    COURSE_OFFERINGS ||--o{ ORDERS : purchased_as
+    STUDENTS ||--o{ ORDERS : places
+    ORDERS ||--o{ PAYMENTS : paid_by
+    ORDERS ||--o{ REFUNDS : refunded_by
+
+    STUDENTS ||--o{ COURSE_ACCESS_GRANTS : receives
+    COURSES ||--o{ COURSE_ACCESS_GRANTS : grants_access
+    ORDERS |o--o{ COURSE_ACCESS_GRANTS : issues
+    CLASSES |o--o{ COURSE_ACCESS_GRANTS : derives
+
+    STUDENTS ||--o{ LESSON_PROGRESS : owns
+    LESSONS ||--o{ LESSON_PROGRESS : tracks
+    LESSON_ASSETS ||--o{ VIDEO_WATCH_SEGMENTS : watched_in
+    STUDENTS ||--o{ VIDEO_WATCH_SEGMENTS : produces
+
+    USERS {
+        uuid id PK "trùng auth.users.id"
+        text email UK
+        text full_name
+        text phone
+        text platform_role "user, admin"
+        timestamptz created_at
+    }
+    WORKSPACES {
+        uuid id PK
+        uuid owner_user_id FK, UK
+        text name
+        text slug UK
+        timestamptz created_at
+    }
+    STUDENTS {
+        uuid id PK
+        uuid workspace_id FK
+        uuid user_id FK "null khi chưa liên kết"
+        text full_name
+        text email
+        text phone
+        text student_code
+        text status "active, archived"
+        timestamptz created_at
+    }
+    CLASSES {
+        uuid id PK
+        uuid workspace_id FK
+        text name
+        text description
+        int capacity "null là không giới hạn"
+        text join_mode "auto, approval"
+        text status "active, archived"
+        timestamptz archived_at
+        timestamptz deleted_at
+    }
+    CLASS_MEMBERS {
+        uuid id PK
+        uuid workspace_id FK
+        uuid class_id FK
+        uuid student_id FK
+        text status "active, paused, removed"
+        text source "teacher, excel, code, purchase"
+        timestamptz joined_at
+        timestamptz removed_at
+    }
+    INVITE_CODES {
+        uuid id PK
+        uuid workspace_id FK
+        uuid class_id FK
+        text code UK
+        text status "active, revoked, expired"
+        timestamptz expires_at
+        int max_uses "null là không giới hạn"
+        int used_count
+        uuid created_by FK
+        timestamptz revoked_at
+    }
+    JOIN_REQUESTS {
+        uuid id PK
+        uuid workspace_id FK
+        uuid class_id FK
+        uuid invite_code_id FK
+        uuid user_id FK
+        uuid matched_student_id FK "gợi ý khớp hồ sơ"
+        text match_basis "email, phone, none"
+        text status "pending, approved, rejected, cancelled"
+        uuid decided_by FK
+        timestamptz decided_at
+        timestamptz created_at
+    }
+    CLASS_SESSIONS {
+        uuid id PK
+        uuid workspace_id FK
+        uuid class_id FK
+        text title
+        timestamptz starts_at
+        timestamptz ends_at
+        text status "scheduled, held, cancelled"
+    }
+    ATTENDANCE {
+        uuid id PK
+        uuid workspace_id FK
+        uuid session_id FK
+        uuid student_id FK
+        text status "present, absent, late, excused"
+        text note
+        uuid marked_by FK
+        timestamptz marked_at
+    }
+    COURSES {
+        uuid id PK
+        uuid workspace_id FK
+        uuid created_by FK
+        text title
+        text description
+        text cover_url
+        text status "draft, published, hidden"
+        timestamptz deleted_at
+    }
+    COURSE_SECTIONS {
+        uuid id PK
+        uuid workspace_id FK
+        uuid course_id FK
+        text title
+        int position
+    }
+    LESSONS {
+        uuid id PK
+        uuid workspace_id FK
+        uuid course_id FK
+        uuid section_id FK
+        text title
+        int position
+        text status "draft, published, hidden"
+        timestamptz deleted_at
+    }
+    LESSON_ASSETS {
+        uuid id PK
+        uuid workspace_id FK
+        uuid lesson_id FK
+        text kind "video, pdf, file"
+        text storage_key
+        text provider_asset_id
+        text status "uploading, processing, ready, failed"
+        int duration_sec
+        bigint size_bytes
+        timestamptz created_at
+    }
+    CLASS_COURSES {
+        uuid id PK
+        uuid workspace_id FK
+        uuid class_id FK
+        uuid course_id FK
+        text status "active, removed"
+        timestamptz assigned_at
+    }
+    COURSE_OFFERINGS {
+        uuid id PK
+        uuid workspace_id FK
+        uuid course_id FK
+        uuid class_id FK "null nếu gói tự học"
+        text kind "self_paced, class_bound"
+        text title
+        bigint price_vnd
+        int access_days "null là vĩnh viễn"
+        text status "draft, on_sale, closed"
+        timestamptz sale_starts_at
+        timestamptz sale_ends_at
+    }
+    ORDERS {
+        uuid id PK
+        uuid workspace_id FK
+        uuid offering_id FK
+        uuid student_id FK
+        uuid buyer_user_id FK
+        bigint price_vnd "chụp lúc tạo đơn"
+        text status "pending_payment, awaiting_verification, needs_review, confirmed, rejected, cancelled, partially_refunded, refunded"
+        text transfer_code UK
+        timestamptz expires_at
+        timestamptz confirmed_at
+        uuid confirmed_by FK
+        timestamptz created_at
+    }
+    PAYMENTS {
+        uuid id PK
+        uuid workspace_id FK
+        uuid order_id FK
+        bigint amount_vnd
+        text method "bank_transfer"
+        text bank_ref
+        text proof_url
+        text status "reported, matched, mismatch, rejected"
+        uuid reported_by FK
+        uuid verified_by FK
+        timestamptz verified_at
+    }
+    REFUNDS {
+        uuid id PK
+        uuid workspace_id FK
+        uuid order_id FK
+        uuid payment_id FK
+        bigint amount_vnd
+        boolean revoke_access
+        text reason
+        uuid created_by FK
+        timestamptz created_at
+    }
+    COURSE_ACCESS_GRANTS {
+        uuid id PK
+        uuid workspace_id FK
+        uuid student_id FK
+        uuid course_id FK
+        text source "purchase, class, manual"
+        uuid order_id FK "khi source là purchase"
+        uuid class_id FK "khi source là class"
+        text status "active, revoked"
+        timestamptz granted_at
+        timestamptz expires_at "null là vĩnh viễn"
+        timestamptz revoked_at
+        text revoke_reason "refund, left_class, manual, course_unassigned"
+    }
+    LESSON_PROGRESS {
+        uuid id PK
+        uuid workspace_id FK
+        uuid student_id FK
+        uuid lesson_id FK
+        text status "not_started, in_progress, completed"
+        int watched_sec_unique
+        int last_position_sec
+        timestamptz completed_at
+    }
+    VIDEO_WATCH_SEGMENTS {
+        uuid id PK
+        uuid workspace_id FK
+        uuid student_id FK
+        uuid lesson_id FK
+        uuid asset_id FK
+        int start_sec
+        int end_sec
+        text device_id
+        timestamptz created_at
+    }
+    AUDIT_LOGS {
+        uuid id PK
+        uuid workspace_id FK "null với sự kiện nền tảng"
+        uuid actor_user_id FK
+        text actor_role "teacher, student, admin, system"
+        text action
+        text entity_type
+        uuid entity_id
+        text reason
+        jsonb diff
+        timestamptz created_at
+    }

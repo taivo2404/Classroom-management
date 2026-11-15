@@ -1,9 +1,9 @@
-# ClassHub — PRD v0.2
+# ClassHub — PRD v0.4
 
 | | |
 |---|---|
-| Phiên bản | 0.2 (14/11/2026) |
-| Trạng thái | Đã chốt D-01 đến D-05. Bước kế tiếp: `schema.sql` + RLS |
+| Phiên bản | 0.4 (15/11/2026) |
+| Trạng thái | Đã chốt D-01 đến D-06. SQL + RLS đã viết (`supabase/`), chờ chạy trên Supabase thật |
 | Nguồn | Mockup, ERD v1 (14 bảng), 25 màn hình CL/CO/ST, ma trận phân quyền, 12 tiêu chí nghiệm thu, 15 ngoại lệ |
 
 ## 0. Cách dùng tài liệu này
@@ -41,8 +41,8 @@ Hai khái niệm dễ lẫn nhất: **gói** là thứ đem bán, **quyền** l�
 
 | Vai trò | Xác định bằng |
 |---|---|
-| Giáo viên | `USERS` sở hữu một `WORKSPACES` (`owner_user_id`). MVP: một workspace có đúng một chủ sở hữu. |
-| Học sinh | `USERS` có một hoặc nhiều dòng `STUDENTS` (mỗi workspace một dòng) trỏ về `user_id`. |
+| Giáo viên | `USERS.account_type = 'teacher'`, chọn khi đăng ký và **không đổi được** (D-06). Chỉ loại tài khoản này tạo được `WORKSPACES` (`owner_user_id`). MVP: một giáo viên một workspace, một workspace một chủ sở hữu. |
+| Học sinh | `USERS.account_type = 'student'` (mặc định). Có một hoặc nhiều dòng `STUDENTS` (mỗi workspace một dòng) trỏ về `user_id`. Không tạo được workspace. |
 | Quản trị viên nền tảng | `USERS.platform_role = 'admin'`. **Không** có quyền đọc dữ liệu tenant trực tiếp qua RLS; chỉ qua cổng hỗ trợ (BR-08). |
 
 **Quy tắc tenant**
@@ -71,6 +71,7 @@ Ràng buộc: một hồ sơ liên kết tối đa một tài khoản; một tà
 | **D-03** | Mỗi giáo viên một workspace; `STUDENTS` có `workspace_id`; liên kết tài khoản theo bảng mục 3 | Toàn bộ RLS dựa trên `workspace_id`. |
 | **D-04** | Chính sách truy cập theo mục 7 (AP-01 đến AP-10) | Mọi "theo chính sách đã công bố" trong spec trỏ về mục này. |
 | **D-05** | Ma trận phân quyền v2 (mục 6); quản trị viên chỉ truy cập qua cổng hỗ trợ có lý do bắt buộc và ghi `AUDIT_LOGS` | |
+| **D-06** | Vai trò (giáo viên / học sinh) được thiết lập **ngay khi tạo tài khoản** và không đổi được; **chỉ giáo viên** tạo được workspace | `USERS.account_type`. Form đăng ký gửi `account_type` trong metadata; trigger chép một lần lúc tạo tài khoản, mọi giá trị khác `teacher` thành `student`. Chặn ở hai tầng: policy RLS và trigger trên `WORKSPACES`. Vai trò là tự chọn, không có bước duyệt giáo viên. |
 
 ## 5. Ưu tiên phạm vi
 
@@ -98,6 +99,7 @@ Ký hiệu: ✓ được phép · — không · **Hỗ trợ\*** qua cổng hỗ
 
 | Thao tác | Giáo viên (chủ workspace) | Học sinh | Quản trị viên |
 |---|---|---|---|
+| Tạo workspace | ✓ (tài khoản loại giáo viên, một lần) | — | — |
 | Tạo lớp | ✓ | — | — |
 | Sửa và lưu trữ lớp | ✓ | — | Hỗ trợ\* |
 | Mời/thêm học sinh, nhập Excel | ✓ | — | — |
@@ -131,7 +133,7 @@ Ký hiệu: ✓ được phép · — không · **Hỗ trợ\*** qua cổng hỗ
 | AP-03 | Nhiều grant cho một khóa **cộng gộp**. Hết hạn hoặc thu hồi một grant không ảnh hưởng grant khác. |
 | AP-04 | **Ẩn khóa học:** dừng hiển thị trong danh mục và dừng nhận đơn mới. Grant còn hiệu lực **vẫn xem được**. Xóa khóa chỉ cho phép khi chưa từng có đơn hoặc grant; ngược lại chỉ ẩn. |
 | AP-05 | **Rời trạng thái `active` của lớp** (bị xóa, tạm nghỉ): thu hồi grant `source = class` của lớp đó (`revoke_reason = left_class`). Quay lại `active`: cấp lại. Grant `source = purchase` và `manual` **giữ nguyên**. |
-| AP-06 | **Hoàn tiền toàn phần:** thu hồi grant của đơn đó (`revoke_reason = refund`). **Hoàn một phần:** giữ quyền, trừ khi giáo viên tích `revoke_access`. Việc chuyển tiền thật nằm ngoài hệ thống; hệ thống chỉ ghi nhận. |
+| AP-06 | **Hoàn tiền toàn phần:** thu hồi grant của đơn đó (`revoke_reason = refund`). **Hoàn một phần:** giữ quyền, trừ khi giáo viên tích `revoke_access`. Với gói `class_bound`, khi thu hồi quyền thì học sinh vào lớp nhờ chính đơn đó (`CLASS_MEMBERS.source = purchase`) cũng chuyển `removed` (mặc định, giáo viên bỏ chọn được), nếu không quyền theo lớp (AP-05) vẫn cho xem. Việc chuyển tiền thật nằm ngoài hệ thống; hệ thống chỉ ghi nhận. |
 | AP-07 | **Lưu trữ lớp:** không thu hồi quyền; chặn buổi học mới, thành viên mới, mã mời mới; gói `class_bound` liên kết chuyển `closed`; giữ nguyên điểm danh và tiến độ. |
 | AP-08 | **Gắn khóa vào lớp:** cấp grant `source = class` cho mọi thành viên `active`. **Gỡ khóa khỏi lớp:** thu hồi các grant đó; grant `purchase` giữ. |
 | AP-09 | **Cấp thủ công:** giáo viên nhập lý do, có thể đặt `expires_at`; ghi audit. |
@@ -188,7 +190,7 @@ Ký hiệu: ✓ được phép · — không · **Hỗ trợ\*** qua cổng hỗ
 
 | Mã | Màn hình | Chức năng | Ưu tiên | Lát |
 |---|---|---|---|---|
-| AU-01 | Đăng nhập/đăng ký | Email (bắt buộc xác minh), Google tùy chọn; xác nhận liên kết hồ sơ | P0 | 1 |
+| AU-01 | Đăng nhập/đăng ký | Đăng ký email (bắt buộc xác minh) kèm **chọn vai trò giáo viên/học sinh, không đổi được sau này**. Google chỉ cho tài khoản học sinh ở MVP vì đăng nhập OAuth không mang theo lựa chọn vai trò | P0 | 1 |
 | DB-01 | Tổng quan giáo viên | Thẻ số liệu, lịch tuần, việc cần làm: đơn chờ xác nhận, yêu cầu tham gia chờ duyệt (thay "bài cần chấm" của mockup) | P1 | 8 |
 | AD-01 | Nhật ký thao tác | Giáo viên xem workspace mình; quản trị viên qua cổng hỗ trợ | P1 | 8 |
 
@@ -241,7 +243,7 @@ stateDiagram-v2
 | BR-02 | Kiểm tra quyền xem luôn thực hiện ở server (AP-01, AP-10). Ẩn nút ở giao diện không được coi là kiểm soát. |
 | BR-03 | **Xác nhận đơn** là một transaction: (1) khóa dòng đơn `FOR UPDATE`; (2) nếu đã `confirmed`, trả kết quả cũ; (3) nếu trạng thái không phải `awaiting_verification` hoặc `needs_review`, báo lỗi; (4) với gói `class_bound`: khóa dòng lớp, nếu học sinh chưa là thành viên `active` và số thành viên `active` đã bằng `capacity` thì lỗi `CLASS_FULL`, đơn giữ nguyên; (5) tạo/kích hoạt `CLASS_MEMBERS` (cùng dòng nếu đã có); (6) cấp grant `source = purchase`; (7) cập nhật đơn và khoản thanh toán; (8) ghi `AUDIT_LOGS`. Lỗi ở bước nào thì rollback toàn bộ. |
 | BR-04 | Mỗi học sinh có tối đa **một đơn mở** (`pending_payment`, `awaiting_verification`, `needs_review`) cho mỗi gói (chỉ mục duy nhất từng phần). Học sinh đã có grant hiệu lực từ **chính gói đó** thì không tạo đơn mới (EX-01). |
-| BR-05 | Đơn mới cho gói `class_bound` bị chặn khi số thành viên `active` đã bằng `capacity`. Học sinh đã là thành viên `active` không chiếm thêm chỗ khi mua (EX-07). |
+| BR-05 | Đơn mới cho gói `class_bound` bị chặn khi số thành viên `active` đã bằng `capacity`. Học sinh đã là thành viên `active` không chiếm thêm chỗ khi mua (EX-07). Sĩ số được kiểm bằng trigger trên `CLASS_MEMBERS` (khóa dòng lớp), nên áp dụng cho **mọi** đường vào lớp: mua, nhập mã, duyệt yêu cầu, giáo viên thêm tay. |
 | BR-06 | **Xóa mềm** (`deleted_at`) cho khóa học, bài học, lớp. Bài học có dòng `LESSON_PROGRESS` thì giao diện mặc định đề xuất "Ẩn"; xóa phải xác nhận kèm số học sinh bị ảnh hưởng. Tiến độ cũ được giữ; tỷ lệ hoàn thành tính theo các bài `published` còn lại. |
 | BR-07 | `ORDERS.price_vnd` là giá chụp lúc tạo đơn; đổi giá gói chỉ áp dụng cho đơn tạo sau (EX-08). Tiền lưu số nguyên đồng (`bigint`), không dùng số thực. |
 | BR-08 | **Cổng hỗ trợ quản trị:** quản trị viên không đọc dữ liệu tenant trực tiếp. Mỗi phiên hỗ trợ phải nhập lý do; mọi truy cập ghi `AUDIT_LOGS` (`actor_role = admin`). |
@@ -307,6 +309,7 @@ erDiagram
         text full_name
         text phone
         text platform_role "user, admin"
+        text account_type "teacher, student, chọn lúc đăng ký"
         timestamptz created_at
     }
     WORKSPACES {
@@ -549,10 +552,10 @@ erDiagram
 | Bảng mới | `LESSON_ASSETS` | Video, PDF; trạng thái tải lên (EX-13) |
 | Bảng mới | `VIDEO_WATCH_SEGMENTS` | Nhóm "Theo dõi học tập"; EX-14 |
 | Bảng mới | `AUDIT_LOGS` | Nhóm "Kiểm soát": lịch sử thao tác và thay đổi quyền |
-| Cột mới | `STUDENTS.workspace_id`; `CLASSES.capacity, join_mode`; `CLASS_MEMBERS.source`; `COURSE_OFFERINGS.access_days`; `ORDERS.price_vnd, transfer_code, expires_at`; `LESSONS.course_id, status`; `COURSE_ACCESS_GRANTS.source, order_id, class_id, expires_at, revoke_reason` | AP-01 đến AP-08, BR-03 đến BR-07 |
+| Cột mới | `USERS.account_type`; `STUDENTS.workspace_id`; `CLASSES.capacity, join_mode`; `CLASS_MEMBERS.source`; `COURSE_OFFERINGS.access_days`; `ORDERS.price_vnd, transfer_code, expires_at`; `LESSONS.course_id, status`; `COURSE_ACCESS_GRANTS.source, order_id, class_id, expires_at, revoke_reason` | D-06, AP-01 đến AP-08, BR-03 đến BR-07 |
 | Bỏ | Quan hệ `USERS owns CLASSES` | Thay bằng `USERS owns WORKSPACES`, `WORKSPACES has CLASSES` |
 
-Tổng: 14 bảng v1 + 8 bảng mới = **22 bảng**.
+Tổng: 14 bảng v1 + 8 bảng mới = **22 bảng**, cộng bảng vận hành `invite_attempts` (đếm lần nhập mã sai, BR-09) không thuộc mô hình nghiệp vụ.
 
 ### 11.3 Ràng buộc không vẽ được trong sơ đồ
 
@@ -682,5 +685,7 @@ So với kế hoạch trước: lát 4 gồm nhập mã lớp tối thiểu đ�
 
 | Phiên bản | Ngày | Thay đổi |
 |---|---|---|
+| 0.4 | 15/11/2026 | D-06: vai trò gán lúc tạo tài khoản (`USERS.account_type`), chỉ giáo viên tạo được workspace; AU-01 chọn vai trò khi đăng ký; thêm hàng "Tạo workspace" vào ma trận phân quyền |
+| 0.3 | 14/11/2026 | Theo bản cài đặt SQL: AP-06 thêm việc rút học sinh khỏi lớp khi hoàn tiền gói theo lớp; BR-05 áp dụng cho mọi đường vào lớp; thêm bảng vận hành `invite_attempts` (BR-09); `record_payment` chỉ từ `pending_payment`; người từng bị xóa khỏi lớp phải được duyệt lại khi nhập mã; bài học cần ít nhất một học liệu `ready` mới xuất bản được |
 | 0.2 | 14/11/2026 | Chốt D-01 đến D-05; ERD v2 (22 bảng); thêm 6 màn hình (ST-05, ST-06, ST-07, AU-01, DB-01, AD-01); thêm AP-01 đến AP-10, BR-01 đến BR-12, SEC-01 đến SEC-07; sửa AC-04, AC-11; 15 ngoại lệ thành ca kiểm thử |
 | 0.1 | — | Bản nghiên cứu ban đầu: mockup, ERD v1, ma trận phân quyền, 25 màn hình, 15 ngoại lệ |

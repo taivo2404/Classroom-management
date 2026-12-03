@@ -1,18 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
-import { signIn } from "@/actions/auth";
+import { useAuthForm } from "./use-auth-form";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 export function LoginForm({ next, notice }: { next?: string; notice?: string }) {
-  const [state, action, pending] = useActionState(signIn, undefined);
+  const { state, submit, pending } = useAuthForm("login");
   const err = state?.errors ?? {};
 
   return (
-    <form action={action} className="flex flex-col gap-4" noValidate>
+    <form action="/auth/forms/login" method="post" onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <FormMessage message={state?.message ?? notice} />
       {next && <input type="hidden" name="next" value={next} />}
 

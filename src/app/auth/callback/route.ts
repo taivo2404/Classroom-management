@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { safeNextPath } from "@/lib/routing";
 import { createClient } from "@/lib/supabase/server";
 
@@ -7,14 +7,15 @@ import { createClient } from "@/lib/supabase/server";
  * để trang chủ điều hướng theo vai trò. `next` chỉ nhận đường dẫn nội bộ (chống open redirect).
  */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = request.nextUrl;
   const code = searchParams.get("code");
+  // Dùng đường dẫn tương đối để trình duyệt giữ host chuyển tiếp của Codespaces.
   const next = safeNextPath(searchParams.get("next"));
 
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(next, origin));
+    if (!error) return new Response(null, { status: 307, headers: { Location: next } });
   }
-  return NextResponse.redirect(new URL("/login?error=callback", origin));
+  return new Response(null, { status: 307, headers: { Location: "/login?error=callback" } });
 }

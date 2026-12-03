@@ -18,7 +18,7 @@ class FormParser(HTMLParser):
         super().__init__(); self.forms = []; self.cur = None
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        if tag == "form": self.cur = {"hidden": {}, "names": []}; self.forms.append(self.cur)
+        if tag == "form": self.cur = {"hidden": {}, "names": [], "action": a.get("action", "")}; self.forms.append(self.cur)
         elif tag in ("input", "select", "textarea") and self.cur is not None and a.get("name"):
             if a.get("type") == "hidden": self.cur["hidden"][a["name"]] = a.get("value", "")
             else: self.cur["names"].append(a["name"])
@@ -35,6 +35,9 @@ def get_form(s, path, needs=None):
 
 def submit(s, path, form, values):
     data = {**form["hidden"], **values}
+    action = form.get("action") or {"/signup": "/auth/forms/signup", "/login": "/auth/forms/login"}.get(path)
+    if action and action.startswith("/auth/forms/"):
+        return s.post(BASE + action, data=data, headers={"Origin": BASE}, allow_redirects=False)
     files = {k: (None, v) for k, v in data.items()}
     return s.post(BASE + path, files=files, allow_redirects=False)
 
@@ -113,11 +116,11 @@ check("url=/student" in r.text, "học sinh không vào được /onboarding")
 # ---------- 8. Vai trò bị làm giả ở form ----------
 x = requests.Session()
 r = signup(x, "admin", "Kẻ gian", "gian@example.com")
-check(r.status_code == 200 and "Hãy chọn vai trò" in r.text, "accountType=admin bị từ chối ở server")
+check(r.status_code == 422 and "Hãy chọn vai trò" in r.text, "accountType=admin bị từ chối ở server")
 r = signup(x, "teacher", "Kẻ gian", "gian@example.com", ack=False)
-check(r.status_code == 200 and "không thể đổi" in r.text, "thiếu xác nhận vai trò bị từ chối")
+check(r.status_code == 422 and "không thể đổi" in r.text, "thiếu xác nhận vai trò bị từ chối")
 r = signup(x, "teacher", "Kẻ gian", "gian@example.com", pw="chicochu")
-check(r.status_code == 200 and "chữ số" in r.text, "mật khẩu thiếu chữ số bị từ chối")
+check(r.status_code == 422 and "chữ số" in r.text, "mật khẩu thiếu chữ số bị từ chối")
 before = len(requests.get(MOCK + "/_mock/signups").json())
 signup(x, "student", "Kẻ gian", "khong-hop-le")
 check(len(requests.get(MOCK + "/_mock/signups").json()) == before, "dữ liệu sai không bao giờ tới máy chủ Auth")
@@ -130,9 +133,9 @@ r = t.get(BASE + "/teacher", allow_redirects=False)
 check(r.status_code == 307 and "/login" in loc(r), "sau đăng xuất /teacher bị chặn", f"{r.status_code} {loc(r)}")
 f = get_form(t, "/login", "email")
 r = submit(t, "/login", f, {"email": "lan@example.com", "password": "sai-mat-khau-1"})
-check(r.status_code == 200 and "Email hoặc mật khẩu không đúng" in r.text, "sai mật khẩu -> thông báo chung")
+check(r.status_code == 422 and "Email hoặc mật khẩu không đúng" in r.text, "sai mật khẩu -> thông báo chung")
 r = submit(t, "/login", f, {"email": "khong-ton-tai@example.com", "password": "matkhau123"})
-check(r.status_code == 200 and "Email hoặc mật khẩu không đúng" in r.text, "email không tồn tại -> cùng thông báo (chống dò email)")
+check(r.status_code == 422 and "Email hoặc mật khẩu không đúng" in r.text, "email không tồn tại -> cùng thông báo (chống dò email)")
 r = submit(t, "/login", {"hidden": {**f["hidden"]}, "names": []}, {"email": "lan@example.com", "password": "matkhau123", "next": "//evil.example"})
 check(r.status_code == 303 and loc(r) == "/", "next độc hại bị thay bằng /", f"{r.status_code} {loc(r)}")
 r = t.get(BASE + "/teacher")

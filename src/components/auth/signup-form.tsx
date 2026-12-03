@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
-import { signUp } from "@/actions/auth";
+import { useAuthForm } from "./use-auth-form";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -14,12 +13,12 @@ const ROLES = [
 ] as const;
 
 export function SignupForm() {
-  const [state, action, pending] = useActionState(signUp, undefined);
+  const { state, submit, pending } = useAuthForm("signup");
   const err = state?.errors ?? {};
   const val = state?.values ?? {};
 
   return (
-    <form action={action} className="flex flex-col gap-4" noValidate>
+    <form action="/auth/forms/signup" method="post" onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <FormMessage message={state?.message} />
 
       <fieldset className="flex flex-col gap-2" aria-describedby="role-error">

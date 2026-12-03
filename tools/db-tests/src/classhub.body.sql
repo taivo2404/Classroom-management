@@ -461,7 +461,10 @@ end $$;
 select is((select count(*) from public.class_members where class_id = tests.u('L1') and status = 'active'), 37::bigint,
           'EX-06: lớp 10A đúng 37 thành viên active (sĩ số 37)');
 select tests.act_as(tests.uid(6));
-select ok(not public.offering_seats_open(tests.u('O2')), 'EX-06a: ST-02 hiển thị "Lớp đã đủ chỗ"');
+select is((select class_full from public.catalog_offering_availability(tests.u('C1')) where offering_id = tests.u('O2')),
+          true, 'EX-06a: danh mục báo lớp đầy cho học sinh ngoài lớp');
+select is((select class_name from public.catalog_offering_availability(tests.u('C1')) where offering_id = tests.u('O2')),
+          'Toán 10A', 'EX-02: danh mục cho biết tên lớp của gói');
 select throws_ok(format('select public.create_order(%L)', tests.u('O2')), 'P0001', 'CLASS_FULL',
                  'EX-06a: tạo đơn mới cho lớp đầy bị từ chối');
 select tests.act_as(tests.u('gv1'));
@@ -472,6 +475,10 @@ select is(tests.t(format('select status from public.orders where id = %L', tests
 select is((select count(*) from public.class_members where class_id = tests.u('L1') and status = 'active'), 37::bigint,
           'EX-06b: số thành viên không vượt 37');
 
+select tests.act_as(tests.uid(8));
+select is((select class_full from public.catalog_offering_availability(tests.u('C1')) where offering_id = tests.u('O2')),
+          false, 'EX-07: danh mục cho thành viên đang học đăng ký dù lớp đầy');
+select tests.as_postgres();
 select tests.put('o8', tests.mk_order(tests.uid(8), tests.u('O2'))::text);
 select tests.confirm(tests.o('o8'));
 select is(tests.n(format('select count(*) from public.class_members where class_id = %L and student_id = %L',
@@ -519,6 +526,8 @@ select is((select count(*) from public.courses where id = tests.u('C1')), 1::big
 select tests.act_as(tests.uid(11));
 select is((select count(*) from public.courses where id = tests.u('C1')), 0::bigint, 'EX-09: học sinh khác không thấy khóa ở ST-01/ST-02');
 select is((select count(*) from public.lessons where course_id = tests.u('C1')), 0::bigint, 'EX-09: không thấy chương trình');
+select is((select count(*) from public.catalog_offering_availability(tests.u('C1'))), 0::bigint,
+          'EX-09: không trả thông tin gói thuộc khóa đã ẩn');
 select throws_ok(format('select public.create_order(%L)', tests.u('O1')), 'P0001', 'COURSE_NOT_AVAILABLE',
                  'EX-09: không nhận đăng ký mới');
 select tests.act_as(tests.u('gv1'));

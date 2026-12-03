@@ -1,11 +1,15 @@
 import "server-only";
 import type { CourseClient } from "./courses";
 
+export function activeCourseGrants(client: CourseClient, courseId: string) {
+  return client.from("course_access_grants").select("id, source, expires_at").eq("course_id", courseId).eq("status", "active")
+    .or("expires_at.is.null,expires_at.gt." + new Date().toISOString());
+}
+
 export async function studentCourse(client: CourseClient, courseId: string) {
   const [course, grants, sections, lessons] = await Promise.all([
     client.from("courses").select("id, title, description").eq("id", courseId).is("deleted_at", null).maybeSingle(),
-    client.from("course_access_grants").select("id").eq("course_id", courseId).eq("status", "active")
-      .or("expires_at.is.null,expires_at.gt." + new Date().toISOString()).limit(1),
+    activeCourseGrants(client, courseId).limit(1),
     client.from("course_sections").select("id, title").eq("course_id", courseId).order("position").order("id"),
     client.from("lessons").select("id, title, section_id").eq("course_id", courseId).eq("status", "published")
       .is("deleted_at", null).order("position").order("id"),
@@ -17,6 +21,15 @@ export async function studentCourse(client: CourseClient, courseId: string) {
     .in("lesson_id", ids).order("updated_at", { ascending: false }) : { data: [], error: null };
   if (progress.error) throw new Error("Không tải được tiến độ.");
   return { course: course.data, sections: sections.data, lessons: lessons.data, progress: progress.data };
+}
+
+export async function lastVideoSegment(client: CourseClient, lessonId: string, videoIds: string[]) {
+  if (!videoIds.length) return null;
+  const { data, error } = await client.from("video_watch_segments").select("asset_id, end_sec")
+    .eq("lesson_id", lessonId).in("asset_id", videoIds)
+    .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
+  if (error) throw new Error("Không tải được vị trí xem video.");
+  return data;
 }
 
 export async function studentClass(client: CourseClient, classId: string) {

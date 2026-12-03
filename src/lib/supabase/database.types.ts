@@ -170,6 +170,9 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      video_watch_segments: MappedTable<Omit<WorkspaceRow, "updated_at"> & {
+        student_id: string; lesson_id: string; asset_id: string; start_sec: number; end_sec: number; device_id: string | null;
+      }, never, never>;
       users: {
         Row: {
           id: string;
@@ -203,6 +206,7 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      catalog_offering_availability: { Args: { p_course_id: string }; Returns: { offering_id: string; class_name: string | null; class_full: boolean }[] };
       expire_visible_orders: { Args: Record<PropertyKey, never>; Returns: undefined };
       pending_class_requests: { Args: { p_class_id: string }; Returns: { id: string; full_name: string | null; email: string | null; matched_student_id: string | null; match_basis: string; created_at: string }[] };
       set_video_duration: { Args: { p_asset_id: string; p_duration: number }; Returns: undefined };

@@ -3,7 +3,7 @@
 import http from "node:http";
 import crypto from "node:crypto";
 
-const PORT = 54399;
+const PORT = Number(process.env.CLASSHUB_SMOKE_PORT ?? 54399);
 const SECRET = "mock-secret";
 const b64 = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
 function sign(payload) {
@@ -101,6 +101,10 @@ http.createServer(async (req, res) => {
       const eq = (k) => (url.searchParams.get(k) || "").replace(/^eq\./, "");
       if (req.method === "GET" && table === "users") return send(res, 200, profiles.has(eq("id")) && eq("id") === u.id ? [profiles.get(u.id)] : []);
       if (req.method === "GET" && table === "workspaces") return send(res, 200, workspaces.filter((w) => w.owner_user_id === u.id && w.owner_user_id === eq("owner_user_id")));
+      if (["GET", "HEAD"].includes(req.method) && ["classes", "courses", "orders", "join_requests",
+        "class_sessions", "course_access_grants"].includes(table)) {
+        return send(res, 200, [], { "Content-Range": "*/0" });
+      }
       if (req.method === "POST" && table === "workspaces") {
         const b = await readBody(req);
         if (b.owner_user_id !== u.id) return send(res, 403, { code: "42501", message: "new row violates row-level security policy" });
@@ -114,4 +118,4 @@ http.createServer(async (req, res) => {
     }
     send(res, 404, { message: `không có route ${req.method} ${path}` });
   } catch (e) { send(res, 500, { message: String(e) }); }
-}).listen(PORT, () => console.log("mock supabase :" + PORT));
+}).listen(PORT, "127.0.0.1", () => console.log("mock supabase :" + PORT));

@@ -14,3 +14,5 @@ node e2e-smoke/mock-supabase.mjs &          # cổng 54399
 npx next start -p 3111 &
 python3 e2e-smoke/run.py                    # cần: pip install requests
 ```
+
+Đặt `CLASSHUB_SMOKE_PORT` và `CLASSHUB_SMOKE_BASE_URL` nếu cần dùng cổng khác. Chọn cùng địa chỉ trong các biến Supabase và site khi chạy Next.js.

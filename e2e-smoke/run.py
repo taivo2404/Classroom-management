@@ -1,11 +1,11 @@
 """Thử luồng đăng ký, xác nhận, tạo workspace, đăng nhập bằng HTTP thuần (biểu mẫu không cần JS)
 trên bản build thật của Next.js, với Supabase giả. Kiểm đường ống: cookie, chuyển hướng, Server Action."""
-import re, sys, json, html
+import re, sys, json, html, os
 from html.parser import HTMLParser
 import requests
 
-BASE = "http://localhost:3111"
-MOCK = "http://127.0.0.1:54399"
+BASE = os.environ.get("CLASSHUB_SMOKE_BASE_URL", "http://localhost:3111")
+MOCK = "http://127.0.0.1:" + os.environ.get("CLASSHUB_SMOKE_PORT", "54399")
 fails = 0
 
 def check(cond, name, extra=""):

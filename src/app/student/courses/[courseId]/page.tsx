@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { TrackedVideo } from "@/components/learning/tracked-video";
 import { createClient } from "@/lib/supabase/server";
 import { idSchema } from "@/lib/validation/classes";
-import { studentCourse } from "@/server/learning";
+import { lastVideoSegment, studentCourse } from "@/server/learning";
 import { requireStudent } from "@/server/session";
 
 type Props = { params: Promise<{ courseId: string }>; searchParams: Promise<{ lesson?: string }> };
@@ -25,6 +25,9 @@ async function Learning({ params, searchParams }: Props) {
   const result = selected ? await client.rpc("get_lesson_assets", { p_lesson_id: selected.id }) : null;
   if (result?.error) throw new Error("Không tải được học liệu.");
   const assets = result?.data ?? [];
+  const lastSegment = selected && data.progress.some((item) => item.lesson_id === selected.id)
+    ? await lastVideoSegment(client, selected.id, assets.filter((asset) => asset.kind === "video").map((asset) => asset.id))
+    : null;
   return <main className="mx-auto grid w-full max-w-5xl flex-1 content-start gap-5 px-4 py-8">
     <Link href="/student" className="text-primary hover:underline">Khóa học của tôi</Link>
     <h1 className="break-words text-2xl font-semibold">{data.course.title}</h1>
@@ -45,7 +48,8 @@ async function Learning({ params, searchParams }: Props) {
         <h2 className="text-xl font-semibold">{selected?.title ?? "Chưa có bài xuất bản"}</h2>
         {selected && !assets.length && <p className="text-sm text-muted">Chưa có học liệu khả dụng.</p>}
         {selected && assets.map((asset, index) => asset.kind === "video"
-          ? <TrackedVideo key={asset.id} lesson={selected.id} asset={asset.id} duration={asset.duration_sec} />
+          ? <TrackedVideo key={asset.id} lesson={selected.id} asset={asset.id} duration={asset.duration_sec}
+              resumeAt={lastSegment?.asset_id === asset.id ? lastSegment.end_sec : 0} />
           : <a className="text-primary hover:underline" key={asset.id} target="_blank" rel="noreferrer"
               href={"/student/media/" + selected.id + "/" + asset.id}>Mở tài liệu {index + 1}</a>)}
       </article>

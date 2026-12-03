@@ -7,12 +7,21 @@ const subscribe = () => () => {};
 const client = () => true;
 const server = () => false;
 
-export function TrackedVideo({ lesson, asset, duration }: { lesson: string; asset: string; duration: number | null }) {
+export function TrackedVideo({ lesson, asset, duration, resumeAt }: {
+  lesson: string; asset: string; duration: number | null; resumeAt: number;
+}) {
   const ready = useSyncExternalStore(subscribe, client, server);
+  const position = useRef(resumeAt);
   const segment = useRef<{ start: number; last: number } | null>(null);
   const failed = useRef<{ start: number; end: number }[]>([]);
   const [warning, setWarning] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
+
+  function restorePosition(video: HTMLVideoElement) {
+    const saved = position.current;
+    position.current = 0;
+    if (saved > 0 && saved < video.duration) video.currentTime = saved;
+  }
 
   function report() {
     if (!segment.current) return;
@@ -33,7 +42,10 @@ export function TrackedVideo({ lesson, asset, duration }: { lesson: string; asse
   }
 
   return <div className="grid gap-2">
-    <video controls={ready} preload="none" src={"/student/media/" + lesson + "/" + asset} className="w-full rounded-lg bg-black"
+    <video controls={ready} preload={resumeAt > 0 ? "metadata" : "none"}
+      src={"/student/media/" + lesson + "/" + asset} className="w-full rounded-lg bg-black"
+      ref={(video) => { if (video && video.readyState >= 1) restorePosition(video); }}
+      onLoadedMetadata={({ currentTarget: video }) => restorePosition(video)}
       onPlay={(event) => { segment.current = { start: event.currentTarget.currentTime, last: event.currentTarget.currentTime }; }}
       onSeeking={() => { report(); segment.current = null; }}
       onSeeked={(event) => { segment.current = { start: event.currentTarget.currentTime, last: event.currentTarget.currentTime }; }}

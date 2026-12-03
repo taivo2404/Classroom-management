@@ -10,7 +10,7 @@ Cài đặt PRD v0.5 (mục 3 đến 11) trên Supabase/PostgreSQL. Các migrati
 | `migrations/20261114000400_account_type.sql` | Vai trò tài khoản (D-06): `users.account_type`, chỉ giáo viên tạo được workspace |
 | `migrations/20261114000500_teacher_not_student.sql` | Tài khoản giáo viên không đóng vai học sinh (D-07): trigger + kiểm tra sớm ở `create_order`, `redeem_invite_code` |
 | `migrations/20261114000600_course_editor.sql` | Thông tin khóa học, bucket riêng cho học liệu và RPC xác nhận tải |
-| `tests/database/classhub.test.sql` | 329 kiểm tra pgTAP (file sinh tự động). Chỉ để file test ở `supabase/tests`, vì `supabase test db` chạy đệ quy mọi `.sql` trong đó |
+| `tests/database/classhub.test.sql` | 332 kiểm tra pgTAP (file sinh tự động). Chỉ để file test ở `supabase/tests`, vì `supabase test db` chạy đệ quy mọi `.sql` trong đó |
 | `../tools/db-tests/` | Mã nguồn test (`src/`), mock Supabase cho Postgres thường (`support/`), kiểm tra đồng thời (`concurrency/`), `build.sh`, `run_local.sh` |
 
 ## Chạy test

@@ -33,7 +33,7 @@ Nếu Next.js báo `Invalid Server Actions request` khi gửi biểu mẫu, dừ
 
 ```bash
 npm run check        # lint + typecheck + Vitest
-supabase test db     # pgTAP (354 kiểm tra): RLS, quyền, ngoại lệ EX-01..EX-15
+supabase test db     # pgTAP (357 kiểm tra): RLS, quyền, ngoại lệ EX-01..EX-15
 ```
 
 ## Cấu trúc
@@ -69,7 +69,7 @@ Mỗi tệp MP4, WebM hoặc PDF được giới hạn ở 50 MB. Nếu tải th
 
 ## Các luồng lớp, bán khóa và báo cáo (lát 4–8)
 
-Áp dụng các migration đến `20261114001100_workflow_guards.sql` trước khi chạy bản mới.
+Áp dụng các migration đến `20261114001200_catalog_availability.sql` trước khi chạy bản mới. Với Supabase local đã có dữ liệu, chạy `npx supabase migration up --local` để áp dụng migration còn thiếu.
 
 - **Giáo viên:** trang lớp có học liệu, mã mời, duyệt yêu cầu, nhập Excel, lịch, điểm danh và báo cáo. Trang khóa có quyền học, tiến độ, gói mở bán và thông tin chuyển khoản. Đơn và nhật ký có lối vào từ trang tổng quan.
 - **Học sinh:** dùng mã lớp hoặc đăng ký gói để có quyền học, xem các lớp và khóa của mình, theo dõi đơn và báo chuyển khoản.

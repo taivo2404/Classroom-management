@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { redeemInviteAction } from "@/actions/participation";
-import { SaveForm } from "@/components/classes/save-form";
+import { JoinClassForm } from "@/components/classes/join-class-form";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { classDate } from "@/lib/class-display";
 import { createClient } from "@/lib/supabase/server";
 import { studentLibrary } from "@/server/participation";
@@ -28,9 +26,7 @@ async function StudentHome({ searchParams }: { searchParams: Query }) {
     <Card><CardHeader><CardTitle>Tham gia bằng mã lớp</CardTitle></CardHeader><CardContent className="grid gap-3">
       {joined === "yes" && <p role="status">Bạn đã tham gia lớp.</p>}
       {joined === "pending" && <p role="status">Đã gửi yêu cầu. Giáo viên sẽ duyệt.</p>}
-      <SaveForm action={redeemInviteAction} label="Tham gia">
-        <label className="grid gap-1">Mã lớp<Input name="code" maxLength={8} autoComplete="off" required /></label>
-      </SaveForm>
+      <JoinClassForm />
       {library.requests.length > 0 && <ul aria-label="Yêu cầu tham gia gần đây" className="grid gap-1 text-sm text-muted">
         {library.requests.map((request) => <li key={request.id}>
           {classDate.format(new Date(request.created_at))} · {{

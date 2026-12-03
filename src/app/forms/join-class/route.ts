@@ -1,13 +1,18 @@
-"use server";
-
-import { redirect } from "next/navigation";
+import type { NextRequest } from "next/server";
 import * as z from "zod";
+import { str, type FormResult } from "@/actions/form-state";
 import { createClient } from "@/lib/supabase/server";
-import { requireStudent } from "@/server/session";
-import { str, type FormState } from "./form-state";
+import { handleFormPost } from "@/server/form-post";
+import { getSessionContext, homePath } from "@/server/session";
 
-export async function redeemInviteAction(_state: FormState, form: FormData): Promise<FormState> {
-  await requireStudent();
+export function POST(request: NextRequest) {
+  return handleFormPost(request, joinClass, () => "/student");
+}
+
+async function joinClass(form: FormData): Promise<FormResult> {
+  const session = await getSessionContext();
+  if (!session) return { redirectTo: "/login?next=%2Fstudent" };
+  if (session.accountType !== "student") return { redirectTo: homePath(session) };
   const code = str(form, "code").trim().toUpperCase();
   if (!z.string().regex(/^[0-9A-HJKMNP-TV-Z]{8}$/).safeParse(code).success) return { message: "Nhập mã mời gồm 8 ký tự." };
   const result = await (await createClient()).rpc("redeem_invite_code", { p_code: code });
@@ -19,5 +24,5 @@ export async function redeemInviteAction(_state: FormState, form: FormData): Pro
     };
     return { message: messages[result.data?.error ?? ""] ?? "Không thể tham gia lớp." };
   }
-  redirect("/student?joined=" + (result.data.result === "pending" ? "pending" : "yes"));
+  return { redirectTo: "/student?joined=" + (result.data.result === "pending" ? "pending" : "yes") };
 }

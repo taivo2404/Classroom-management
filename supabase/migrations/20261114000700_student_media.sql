@@ -4,12 +4,22 @@ begin
   if not exists (select from pg_roles where rolname = 'classhub_media_signer') then
     create role classhub_media_signer nologin noinherit;
   end if;
-  if exists (select from pg_roles where rolname = 'authenticator') then
-    grant classhub_media_signer to authenticator;
-  end if;
-  if exists (select from pg_roles where rolname = 'supabase_storage_admin') then
-    grant classhub_media_signer to supabase_storage_admin;
-  end if;
+  -- Một số bản Supabase bảo vệ vai trò dịch vụ khỏi thay đổi bằng tài khoản chạy migration.
+  -- Các quyền này chỉ cần khi bật ký học liệu học sinh.
+  begin
+    if exists (select from pg_roles where rolname = 'authenticator') then
+      grant classhub_media_signer to authenticator;
+    end if;
+  exception when insufficient_privilege then
+    raise warning 'Chưa thể gán classhub_media_signer cho authenticator. Quản trị viên cần cấu hình quyền ký học liệu riêng.';
+  end;
+  begin
+    if exists (select from pg_roles where rolname = 'supabase_storage_admin') then
+      grant classhub_media_signer to supabase_storage_admin;
+    end if;
+  exception when insufficient_privilege then
+    raise warning 'Chưa thể gán classhub_media_signer cho supabase_storage_admin. Quản trị viên cần cấu hình quyền ký học liệu riêng.';
+  end;
 end $$;
 
 grant usage on schema public, storage to classhub_media_signer;

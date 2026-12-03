@@ -77,3 +77,6 @@ Kiểm thử đột biến đã làm: phá lần lượt policy `students`, trig
 | `20261114001100_workflow_guards.sql` | Chặn ghi nhận thanh toán quá hạn, đọc yêu cầu tham gia theo lớp và bổ sung thời lượng video cũ |
 
 `course-editor.test.sql` và `remaining-slices.test.sql` bổ sung kiểm tra quyền ký, nhập Excel, điểm danh và phiên hỗ trợ. `expire_pending_orders()` có thể được lập lịch trong môi trường triển khai để dọn toàn bộ đơn quá hạn. Ứng dụng cũng tự cập nhật đơn quá hạn trong phạm vi người đang thao tác.
+
+
+Nếu migration ký học liệu báo cảnh báo không thể gán `classhub_media_signer` cho một vai trò dịch vụ, các luồng thông thường vẫn dùng được. Trước khi bật phát học liệu cho học sinh, quản trị viên Supabase phải cấp các quyền được báo thiếu từ tài khoản PostgreSQL được phép thay đổi vai trò dịch vụ. Giữ `CLASSHUB_STORAGE_SIGNER_JWT` trống cho đến khi cấu hình đó sẵn sàng.

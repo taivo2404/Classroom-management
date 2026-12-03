@@ -4,7 +4,7 @@ import { useState, type SubmitEvent } from "react";
 import type { FormState } from "@/actions/form-state";
 import { safeNextPath } from "@/lib/routing";
 
-export function useAuthForm(operation: "signup" | "login" | "confirm" | "resend") {
+export function usePostForm() {
   const [state, setState] = useState<FormState>();
   const [pending, setPending] = useState(false);
 
@@ -18,7 +18,7 @@ export function useAuthForm(operation: "signup" | "login" | "confirm" | "resend"
     }
     setPending(true);
     try {
-      const response = await fetch(`/auth/forms/${operation}`, {
+      const response = await fetch(form.action, {
         method: "POST",
         headers: { Accept: "application/json" },
         body: fields,

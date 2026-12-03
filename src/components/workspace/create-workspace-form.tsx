@@ -1,21 +1,21 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { createWorkspaceAction } from "@/actions/workspace";
+import { useState } from "react";
+import { usePostForm } from "@/components/use-post-form";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { slugify } from "@/lib/slug";
 
 export function CreateWorkspaceForm() {
-  const [state, action, pending] = useActionState(createWorkspaceAction, undefined);
+  const { state, submit, pending } = usePostForm();
   const err = state?.errors ?? {};
-  const [name, setName] = useState(state?.values?.name ?? "");
-  const [slug, setSlug] = useState(state?.values?.slug ?? "");
-  const [slugEdited, setSlugEdited] = useState(Boolean(state?.values?.slug));
+  const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [slugEdited, setSlugEdited] = useState(false);
 
   return (
-    <form action={action} className="flex flex-col gap-4" noValidate>
+    <form action="/forms/workspace" method="post" onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <FormMessage message={state?.message} />
 
       <Field id="name" label="Tên lớp học / thương hiệu của bạn" errors={err.name} hint="Ví dụ: Toán cô Lan">

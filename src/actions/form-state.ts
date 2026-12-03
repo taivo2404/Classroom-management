@@ -9,6 +9,8 @@ export type FormState =
     }
   | undefined;
 
+export type FormResult = NonNullable<FormState> | { redirectTo: string };
+
 export function str(formData: FormData, key: string): string {
   const v = formData.get(key);
   return typeof v === "string" ? v : "";

@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useAuthForm } from "./use-auth-form";
+import { usePostForm } from "@/components/use-post-form";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 export function LoginForm({ next, notice }: { next?: string; notice?: string }) {
-  const { state, submit, pending } = useAuthForm("login");
+  const { state, submit, pending } = usePostForm();
   const err = state?.errors ?? {};
 
   return (

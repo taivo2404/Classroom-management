@@ -4,9 +4,7 @@ import { getEnv } from "@/lib/env";
 import { safeNextPath } from "@/lib/routing";
 import { createClient } from "@/lib/supabase/server";
 import { ConfirmSignupSchema, LoginSchema, SignupSchema } from "@/lib/validation/auth";
-import { str, type FormState } from "@/actions/form-state";
-
-type AuthResult = NonNullable<FormState> | { redirectTo: string };
+import { str, type FormResult } from "@/actions/form-state";
 
 const SIGNUP_ERRORS: Record<string, string> = {
   weak_password: "Mật khẩu quá yếu. Hãy dùng mật khẩu dài hơn.",
@@ -16,7 +14,7 @@ const SIGNUP_ERRORS: Record<string, string> = {
   signup_disabled: "Hiện chưa mở đăng ký tài khoản mới.",
 };
 
-export async function registerAccount(formData: FormData): Promise<AuthResult> {
+export async function registerAccount(formData: FormData): Promise<FormResult> {
   const raw = {
     fullName: str(formData, "fullName"),
     email: str(formData, "email"),
@@ -52,7 +50,7 @@ export async function registerAccount(formData: FormData): Promise<AuthResult> {
   return { redirectTo: data.session ? "/" : `/check-email?email=${encodeURIComponent(email)}` };
 }
 
-export async function authenticateAccount(formData: FormData): Promise<AuthResult> {
+export async function authenticateAccount(formData: FormData): Promise<FormResult> {
   const raw = { email: str(formData, "email"), password: str(formData, "password") };
   const next = safeNextPath(str(formData, "next"));
   const values = { email: raw.email };
@@ -77,7 +75,7 @@ export async function authenticateAccount(formData: FormData): Promise<AuthResul
   return { redirectTo: next };
 }
 
-export async function confirmSignup(formData: FormData): Promise<AuthResult> {
+export async function confirmSignup(formData: FormData): Promise<FormResult> {
   const parsed = ConfirmSignupSchema.safeParse({ email: str(formData, "email"), token: str(formData, "token") });
   if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors };
 
@@ -87,7 +85,7 @@ export async function confirmSignup(formData: FormData): Promise<AuthResult> {
   return { redirectTo: "/" };
 }
 
-export async function resendSignupEmail(formData: FormData): Promise<AuthResult> {
+export async function resendSignupEmail(formData: FormData): Promise<FormResult> {
   const email = ConfirmSignupSchema.shape.email.safeParse(str(formData, "email"));
   if (!email.success) return { message: "Email không hợp lệ. Hãy quay lại trang đăng ký." };
 

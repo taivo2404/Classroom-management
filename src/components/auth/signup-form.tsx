@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useAuthForm } from "./use-auth-form";
+import { usePostForm } from "@/components/use-post-form";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,7 @@ const ROLES = [
 ] as const;
 
 export function SignupForm() {
-  const { state, submit, pending } = useAuthForm("signup");
+  const { state, submit, pending } = usePostForm();
   const err = state?.errors ?? {};
   const val = state?.values ?? {};
 

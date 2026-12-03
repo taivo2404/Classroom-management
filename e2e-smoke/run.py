@@ -36,7 +36,7 @@ def get_form(s, path, needs=None):
 def submit(s, path, form, values):
     data = {**form["hidden"], **values}
     action = form.get("action") or {"/signup": "/auth/forms/signup", "/login": "/auth/forms/login"}.get(path)
-    if action and action.startswith("/auth/forms/"):
+    if action and action.startswith(("/auth/forms/", "/forms/")):
         return s.post(BASE + action, data=data, headers={"Origin": BASE}, allow_redirects=False)
     files = {k: (None, v) for k, v in data.items()}
     return s.post(BASE + path, files=files, allow_redirects=False)
@@ -83,12 +83,19 @@ check("url=/onboarding" in r.text, "/teacher khi chưa có workspace -> /onboard
 
 # ---------- 5. Tạo workspace ----------
 f = get_form(t, "/onboarding", "slug")
+payload = {"name": "Toán cô Lan", "slug": "toan-co-lan"}
+r = requests.post(BASE + f["action"], data=payload, headers={"Origin": BASE}, allow_redirects=False)
+check(r.status_code == 303 and loc(r) == "/login?next=%2Fonboarding", "chưa đăng nhập không tạo được workspace")
+r = t.post(BASE + f["action"], data=payload, headers={"Origin": "https://example.com", "Sec-Fetch-Site": "cross-site"})
+check(r.status_code == 403, "biểu mẫu workspace từ trang khác bị từ chối")
 r = submit(t, "/onboarding", f, {"name": "Toán cô Lan", "slug": "Co Dau Cach"})
-check(r.status_code == 200 and "chữ thường không dấu" in r.text, "slug sai định dạng bị Zod chặn ở server")
+check(r.status_code == 422 and "chữ thường không dấu" in r.text, "slug sai định dạng bị Zod chặn ở server")
 r = submit(t, "/onboarding", f, {"name": "Toán cô Lan", "slug": "admin"})
 check("hệ thống giữ lại" in r.text, "slug dành riêng bị chặn")
-r = submit(t, "/onboarding", f, {"name": "Toán cô Lan", "slug": "toan-co-lan"})
+r = submit(t, "/onboarding", f, payload)
 check(r.status_code == 303 and loc(r).endswith("/teacher"), "tạo workspace -> /teacher", f"{r.status_code} {loc(r)}")
+r = submit(t, "/onboarding", f, {"name": "Workspace thứ hai", "slug": "workspace-thu-hai"})
+check(r.status_code == 303 and loc(r) == "/teacher", "gửi lại biểu mẫu dẫn về workspace đã tạo")
 r = t.get(BASE + "/teacher")
 check(r.status_code == 200 and "Toán cô Lan" in r.text and "toan-co-lan" in r.text, "dashboard giáo viên hiện workspace")
 r = t.get(BASE + "/onboarding")
@@ -99,7 +106,7 @@ t2 = requests.Session()
 signup(t2, "teacher", "Trần Văn Bình", "binh@example.com"); confirm(t2, "binh@example.com")
 f = get_form(t2, "/onboarding", "slug")
 r = submit(t2, "/onboarding", f, {"name": "Lý thầy Bình", "slug": "toan-co-lan"})
-check(r.status_code == 200 and "đã có người dùng" in r.text, "trùng slug -> thông báo thân thiện ở ô địa chỉ")
+check(r.status_code == 422 and "đã có người dùng" in r.text, "trùng slug -> thông báo thân thiện ở ô địa chỉ")
 r = submit(t2, "/onboarding", f, {"name": "Lý thầy Bình", "slug": "ly-thay-binh"})
 check(r.status_code == 303 and loc(r).endswith("/teacher"), "slug khác thì tạo được")
 
@@ -112,6 +119,8 @@ r = s.get(BASE + "/teacher")
 check("url=/student" in r.text, "học sinh vào /teacher bị đưa về /student")
 r = s.get(BASE + "/onboarding")
 check("url=/student" in r.text, "học sinh không vào được /onboarding")
+r = submit(s, "/onboarding", f, {"name": "Lớp học thử", "slug": "lop-hoc-thu"})
+check(r.status_code == 303 and loc(r) == "/student", "học sinh không tạo được workspace qua biểu mẫu")
 
 # ---------- 8. Vai trò bị làm giả ở form ----------
 x = requests.Session()

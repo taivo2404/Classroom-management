@@ -3,11 +3,11 @@
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useAuthForm } from "./use-auth-form";
+import { usePostForm } from "@/components/use-post-form";
 
 export function EmailConfirmationForm({ email, resent }: { email: string; resent: boolean }) {
-  const confirm = useAuthForm("confirm");
-  const resend = useAuthForm("resend");
+  const confirm = usePostForm();
+  const resend = usePostForm();
   const errors = confirm.state?.errors?.token;
   const pending = confirm.pending || resend.pending;
 

@@ -1,15 +1,11 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ClassForm } from "@/components/classes/class-form";
 import { TeacherForm } from "@/components/classes/teacher-form";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { classDate, memberLabels } from "@/lib/class-display";
-import { createClient } from "@/lib/supabase/server";
-import { idSchema } from "@/lib/validation/classes";
-import { countPendingClassRequests, getClass, getClassActivity, getRoster } from "@/server/classes";
-import { requireTeacherWorkspace } from "@/server/session";
+import { countPendingClassRequests, getClassActivity, getRoster } from "@/server/classes";
+import { getClassContext } from "./class-context";
 
 type Params = Promise<{ classId: string }>;
 
@@ -18,20 +14,15 @@ export default function ClassPage({ params }: { params: Params }) {
 }
 
 async function ClassOverview({ params }: { params: Params }) {
-  const workspace = await requireTeacherWorkspace();
   const { classId } = await params;
-  if (!idSchema.safeParse(classId).success) notFound();
-  const client = await createClient();
-  const existing = await getClass(client, workspace.id, classId);
-  if (!existing) notFound();
+  const { client, classroom: existing, workspace } = await getClassContext(classId);
   const [roster, { schedule, activity }, pending] = await Promise.all([
-    getRoster(client, workspace.id, classId, 1),
-    getClassActivity(client, workspace.id, classId),
-    countPendingClassRequests(client, workspace.id, classId),
+    getRoster(client, workspace, classId, 1),
+    getClassActivity(client, workspace, classId),
+    countPendingClassRequests(client, workspace, classId),
   ]);
   return (
     <div className="grid gap-5">
-      <Link href="/teacher/classes" className="text-sm text-primary hover:underline">Danh sách lớp</Link>
       <header className="grid gap-2">
         <h1 className="break-words text-2xl font-semibold">{existing.name}</h1>
         <p className="text-sm text-muted">
@@ -40,12 +31,6 @@ async function ClassOverview({ params }: { params: Params }) {
         </p>
         {existing.description && <p className="whitespace-pre-wrap break-words">{existing.description}</p>}
       </header>
-      <div className="flex flex-wrap gap-2">
-      <Button asChild><Link href={"/teacher/classes/" + classId + "/students"}>Quản lý học sinh</Link></Button>
-      <Button asChild variant="outline"><Link href={"/teacher/classes/" + classId + "/access"}>Học liệu và mã mời</Link></Button>
-      <Button asChild variant="outline"><Link href={"/teacher/classes/" + classId + "/schedule"}>Lịch học và điểm danh</Link></Button>
-      <Button asChild variant="outline"><Link href={"/teacher/classes/" + classId + "/report"}>Báo cáo lớp</Link></Button>
-      </div>
       <Card>
         <CardHeader><CardTitle>Việc cần làm</CardTitle></CardHeader>
         <CardContent>

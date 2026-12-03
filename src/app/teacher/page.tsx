@@ -3,7 +3,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { SignOutButton } from "@/components/sign-out-button";
 import { classDate } from "@/lib/class-display";
 import { createClient } from "@/lib/supabase/server";
 import { teacherOverview } from "@/server/reports";
@@ -26,15 +25,11 @@ async function TeacherHome() {
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8">
-      <header className="mb-8 flex items-center justify-between gap-4">
-        <div>
-          <p className="text-sm font-bold tracking-tight text-primary">ClassHub</p>
-          <h1 className="text-2xl font-semibold tracking-tight">{ctx.workspace.name}</h1>
-          <p className="text-sm text-muted">
-            {ctx.fullName ?? ctx.email} · địa chỉ <code>{ctx.workspace.slug}</code>
-          </p>
-        </div>
-        <SignOutButton />
+      <header className="mb-8">
+        <h1 className="text-2xl font-semibold tracking-tight">{ctx.workspace.name}</h1>
+        <p className="text-sm text-muted">
+          {ctx.fullName ?? ctx.email} · địa chỉ <code>{ctx.workspace.slug}</code>
+        </p>
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2">

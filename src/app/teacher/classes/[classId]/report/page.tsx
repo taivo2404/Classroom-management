@@ -1,24 +1,16 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { memberLabels } from "@/lib/class-display";
-import { createClient } from "@/lib/supabase/server";
-import { idSchema } from "@/lib/validation/classes";
-import { getClass } from "@/server/classes";
 import { classReport } from "@/server/reports";
-import { requireTeacherWorkspace } from "@/server/session";
+import { getClassContext } from "../class-context";
 
 type Params = Promise<{ classId: string }>;
 export default function Page({ params }: { params: Params }) {
   return <Suspense fallback={<p>Đang tải báo cáo…</p>}><Report params={params} /></Suspense>;
 }
 async function Report({ params }: { params: Params }) {
-  const { id } = await requireTeacherWorkspace();
   const { classId } = await params;
-  if (!idSchema.safeParse(classId).success) notFound();
-  const client = await createClient();
-  const classroom = await getClass(client, id, classId);
-  if (!classroom) notFound();
+  const { client, classroom } = await getClassContext(classId);
   const rows = await classReport(client, classId);
   const attended = rows.reduce((sum, row) => sum + row.attended, 0);
   const marked = rows.reduce((sum, row) => sum + row.marked, 0);

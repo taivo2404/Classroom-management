@@ -1,14 +1,10 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TeacherForm } from "@/components/classes/teacher-form";
 import { Input } from "@/components/ui/input";
 import { classDate } from "@/lib/class-display";
-import { createClient } from "@/lib/supabase/server";
-import { idSchema } from "@/lib/validation/classes";
-import { getClass } from "@/server/classes";
 import { classParticipation } from "@/server/participation";
-import { requireTeacherWorkspace } from "@/server/session";
+import { getClassContext } from "../class-context";
 
 type Params = Promise<{ classId: string }>;
 export default function Page({ params }: { params: Params }) {
@@ -16,12 +12,8 @@ export default function Page({ params }: { params: Params }) {
 }
 
 async function Access({ params }: { params: Params }) {
-  const { id } = await requireTeacherWorkspace();
   const { classId } = await params;
-  if (!idSchema.safeParse(classId).success) notFound();
-  const client = await createClient();
-  const classroom = await getClass(client, id, classId);
-  if (!classroom) notFound();
+  const { client, classroom, workspace: id } = await getClassContext(classId);
   const { courses, links, codes, requests, students } = await classParticipation(client, id, classId);
   const available = courses.filter((course) => !links.some((link) => link.course_id === course.id));
   return <div className="grid gap-5">

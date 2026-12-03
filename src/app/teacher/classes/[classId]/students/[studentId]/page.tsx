@@ -3,11 +3,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { classDate, memberLabels } from "@/lib/class-display";
-import { createClient } from "@/lib/supabase/server";
 import { idSchema } from "@/lib/validation/classes";
 import { getStudentActivity, getStudentInClass } from "@/server/class-students";
-import { getClass } from "@/server/classes";
-import { requireTeacherWorkspace } from "@/server/session";
+import { getClassContext } from "../../class-context";
 
 type Params = Promise<{ classId: string; studentId: string }>;
 const sources = { teacher: "Giáo viên thêm", excel: "Nhập Excel", code: "Mã lớp", purchase: "Mua gói" };
@@ -18,17 +16,13 @@ export default function StudentPage({ params }: { params: Params }) {
 }
 
 async function StudentDetail({ params }: { params: Params }) {
-  const workspace = await requireTeacherWorkspace();
   const { classId, studentId } = await params;
-  if (!idSchema.safeParse(classId).success || !idSchema.safeParse(studentId).success) notFound();
-  const client = await createClient();
-  const [classroom, membership] = await Promise.all([
-    getClass(client, workspace.id, classId),
-    getStudentInClass(client, workspace.id, classId, studentId),
-  ]);
-  if (!classroom || !membership?.students) notFound();
+  const { client, classroom, workspace } = await getClassContext(classId);
+  if (!idSchema.safeParse(studentId).success) notFound();
+  const membership = await getStudentInClass(client, workspace, classId, studentId);
+  if (!membership?.students) notFound();
   const student = membership.students;
-  const { attendance, started, completed } = await getStudentActivity(client, workspace.id, classId, studentId);
+  const { attendance, started, completed } = await getStudentActivity(client, workspace, classId, studentId);
   const details = [
     ["Mã học sinh", student.student_code ?? "Chưa có"],
     ["Email", student.email ?? "Chưa có"],

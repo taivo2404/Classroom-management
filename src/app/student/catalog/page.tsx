@@ -11,7 +11,6 @@ async function Catalog() {
   await requireStudent();
   const { courses } = await catalog(await createClient());
   return <main className="mx-auto grid w-full max-w-4xl flex-1 content-start gap-5 px-4 py-8">
-    <Link href="/student" className="text-primary hover:underline">Trang học sinh</Link>
     <h1 className="text-2xl font-semibold">Khám phá khóa học</h1>
     {!courses.length && <p className="text-muted">Chưa có khóa nào mở bán.</p>}
     <ul className="grid gap-4 sm:grid-cols-2">{courses.map((course) => <li key={course.id} className="grid gap-2 rounded-xl border border-border bg-card p-4">

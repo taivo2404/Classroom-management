@@ -1,15 +1,11 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TeacherForm } from "@/components/classes/teacher-form";
 import { Input } from "@/components/ui/input";
 import { classDate } from "@/lib/class-display";
-import { createClient } from "@/lib/supabase/server";
-import { idSchema } from "@/lib/validation/classes";
 import { localDateTime, sessionLabels } from "@/lib/validation/schedule";
-import { getClass } from "@/server/classes";
 import { scheduleForClass } from "@/server/schedule";
-import { requireTeacherWorkspace } from "@/server/session";
+import { getClassContext } from "../class-context";
 
 type Params = Promise<{ classId: string }>;
 type Session = Awaited<ReturnType<typeof scheduleForClass>>[number];
@@ -17,12 +13,8 @@ export default function Page({ params }: { params: Params }) {
   return <Suspense fallback={<p>Đang tải lịch…</p>}><Schedule params={params} /></Suspense>;
 }
 async function Schedule({ params }: { params: Params }) {
-  const { id: workspace } = await requireTeacherWorkspace();
   const { classId } = await params;
-  if (!idSchema.safeParse(classId).success) notFound();
-  const client = await createClient();
-  const classroom = await getClass(client, workspace, classId);
-  if (!classroom) notFound();
+  const { client, classroom, workspace } = await getClassContext(classId);
   const sessions = await scheduleForClass(client, workspace, classId);
   const base = "/teacher/classes/" + classId;
   return <div className="grid gap-5">

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { JoinClassForm } from "@/components/classes/join-class-form";
-import { SignOutButton } from "@/components/sign-out-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { classDate } from "@/lib/class-display";
 import { createClient } from "@/lib/supabase/server";
@@ -18,11 +17,7 @@ async function StudentHome({ searchParams }: { searchParams: Query }) {
   const library = await studentLibrary(await createClient());
   const { joined } = await searchParams;
   return <main className="mx-auto grid w-full max-w-4xl flex-1 content-start gap-5 px-4 py-8">
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-semibold">Xin chào, {session.fullName ?? session.email}</h1>
-      <SignOutButton />
-    </header>
-    <nav className="flex gap-4 text-primary"><Link href="/student/catalog">Khám phá khóa học</Link><Link href="/student/orders">Đơn của tôi</Link></nav>
+    <h1 className="text-2xl font-semibold">Xin chào, {session.fullName ?? session.email}</h1>
     <Card><CardHeader><CardTitle>Tham gia bằng mã lớp</CardTitle></CardHeader><CardContent className="grid gap-3">
       {joined === "yes" && <p role="status">Bạn đã tham gia lớp.</p>}
       {joined === "pending" && <p role="status">Đã gửi yêu cầu. Giáo viên sẽ duyệt.</p>}

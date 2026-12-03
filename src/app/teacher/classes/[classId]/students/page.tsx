@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Pagination } from "@/components/classes/pagination";
 import { TeacherForm } from "@/components/classes/teacher-form";
@@ -8,11 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { memberLabels } from "@/lib/class-display";
-import { createClient } from "@/lib/supabase/server";
 import { idSchema, memberTransitions } from "@/lib/validation/classes";
 import { findAvailableStudents } from "@/server/class-students";
-import { getClass, getRoster } from "@/server/classes";
-import { requireTeacherWorkspace } from "@/server/session";
+import { getRoster } from "@/server/classes";
+import { getClassContext } from "../class-context";
 
 type Props = {
   params: Promise<{ classId: string }>;
@@ -24,29 +22,22 @@ export default function ClassStudentsPage(props: Props) {
 }
 
 async function Roster({ params, searchParams }: Props) {
-  const workspace = await requireTeacherWorkspace();
   const { classId } = await params;
-  if (!idSchema.safeParse(classId).success) notFound();
-  const client = await createClient();
-  const existing = await getClass(client, workspace.id, classId);
-  if (!existing) notFound();
+  const { client, classroom: existing, workspace } = await getClassContext(classId);
   const query = await searchParams;
   const page = /^\d{1,7}$/.test(query.page ?? "") ? Math.max(1, Number(query.page)) : 1;
   const q = typeof query.q === "string" ? query.q.trim().slice(0, 160) : "";
   const preselected = idSchema.safeParse(query.student);
   const canEnroll = existing.status === "active";
   const [{ members, active, hasNext }, candidates] = await Promise.all([
-    getRoster(client, workspace.id, classId, page),
-    canEnroll ? findAvailableStudents(client, workspace.id, classId, q, preselected.data) : [],
+    getRoster(client, workspace, classId, page),
+    canEnroll ? findAvailableStudents(client, workspace, classId, q, preselected.data) : [],
   ]);
   const base = "/teacher/classes/" + classId;
   return (
     <div className="grid gap-5">
       <Link href={base} className="break-words text-sm text-primary hover:underline">{existing.name}</Link>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Học sinh trong lớp</h1>
-        {canEnroll && <Button asChild variant="outline"><Link href={base + "/import"}>Nhập Excel</Link></Button>}
-      </div>
+      <h1 className="text-2xl font-semibold">Học sinh trong lớp</h1>
       <p className="text-sm text-muted">{active}{existing.capacity !== null ? " / " + existing.capacity : ""} đang học</p>
       {members.length === 0 && <p className="text-sm text-muted">Trang này chưa có thành viên.</p>}
       <ul className="grid gap-3">

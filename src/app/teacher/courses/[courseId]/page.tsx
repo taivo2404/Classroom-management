@@ -5,7 +5,6 @@ import { TeacherForm } from "@/components/classes/teacher-form";
 import { CourseForm } from "@/components/courses/course-form";
 import { OutlineForm } from "@/components/courses/outline-form";
 import { PublicationForm } from "@/components/courses/publication-form";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { idSchema } from "@/lib/validation/classes";
@@ -28,14 +27,7 @@ async function Editor({ params }: { params: Params }) {
   const sections = await getOutline(client, workspace, courseId);
   const base = "/teacher/courses/" + courseId;
   return <div className="grid gap-5">
-    <header className="flex flex-wrap items-start justify-between gap-3">
-      <h1 className="min-w-0 break-words text-2xl font-semibold">{course.title}</h1>
-      <Button asChild variant="outline"><Link href={base + "/preview"}>Xem trước khóa học</Link></Button>
-    </header>
-    <nav className="flex flex-wrap gap-4 text-primary">
-      <Link className="hover:underline" href={base + "/access"}>Lớp và học viên</Link>
-      <Link className="hover:underline" href={base + "/sales"}>Gói mở bán</Link>
-    </nav>
+    <h1 className="min-w-0 break-words text-2xl font-semibold">{course.title}</h1>
     <PublicationForm course={courseId} status={course.status} />
     <details className="rounded-xl border border-border bg-card p-4">
       <summary className="cursor-pointer font-semibold">Thông tin khóa học</summary>

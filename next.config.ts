@@ -1,10 +1,19 @@
 import type { NextConfig } from "next";
 
+const devHost = process.env.CLASSHUB_DEV_HOST;
+const devOrigins = devHost ? [devHost] : undefined;
+
 const nextConfig: NextConfig = {
-  allowedDevOrigins: process.env.CLASSHUB_DEV_HOST ? [process.env.CLASSHUB_DEV_HOST] : undefined,
+  allowedDevOrigins: devOrigins,
   cacheComponents: true,
   partialPrefetching: true,
-  experimental: { serverActions: { bodySizeLimit: "51mb" } },
+  experimental: {
+    serverActions: {
+      // Codespaces có thể chuyển tiếp Host nội bộ nhưng giữ Origin của trình duyệt.
+      allowedOrigins: devOrigins,
+      bodySizeLimit: "51mb",
+    },
+  },
   turbopack: {
     rules: {
       "*.css": {

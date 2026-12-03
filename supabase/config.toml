@@ -1,0 +1,32 @@
+# Cấu hình Supabase CLI cho môi trường local, viết theo tài liệu CLI v3 (mục "Migrating to CLI v3").
+# Lưu ý v3 báo lỗi với khóa lạ hoặc đã gỡ. Nếu `supabase start` vẫn báo lỗi cấu hình: chạy `supabase init`
+# ở một thư mục tạm, rồi chép lại các giá trị trong mục [auth] dưới đây vào file mới sinh ra.
+project_id = "classhub"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback"]
+jwt_expiry = 3600
+enable_signup = true
+minimum_password_length = 8
+
+[auth.email]
+enabled = true
+double_confirm_changes = true
+# Bật: người dùng phải xác nhận email (D-06 và D-03 dựa vào email đã xác minh)
+enable_confirmations = true
+
+# Hộp thư giả để đọc email xác nhận (giao diện Mailpit). Từ CLI v3 mục này tên là [local_smtp].
+[local_smtp]
+enabled = true
+port = 54324

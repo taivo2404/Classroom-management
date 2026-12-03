@@ -1,9 +1,9 @@
-# ClassHub — PRD v0.4
+# ClassHub — PRD v0.5
 
 | | |
 |---|---|
-| Phiên bản | 0.4 (15/11/2026) |
-| Trạng thái | Đã chốt D-01 đến D-06. SQL + RLS đã viết (`supabase/`), chờ chạy trên Supabase thật |
+| Phiên bản | 0.5 (15/11/2026) |
+| Trạng thái | Đã chốt D-01 đến D-07. SQL + RLS đã viết (`supabase/`), chờ chạy trên Supabase thật |
 | Nguồn | Mockup, ERD v1 (14 bảng), 25 màn hình CL/CO/ST, ma trận phân quyền, 12 tiêu chí nghiệm thu, 15 ngoại lệ |
 
 ## 0. Cách dùng tài liệu này
@@ -41,7 +41,7 @@ Hai khái niệm dễ lẫn nhất: **gói** là thứ đem bán, **quyền** l�
 
 | Vai trò | Xác định bằng |
 |---|---|
-| Giáo viên | `USERS.account_type = 'teacher'`, chọn khi đăng ký và **không đổi được** (D-06). Chỉ loại tài khoản này tạo được `WORKSPACES` (`owner_user_id`). MVP: một giáo viên một workspace, một workspace một chủ sở hữu. |
+| Giáo viên | `USERS.account_type = 'teacher'`, chọn khi đăng ký và **không đổi được** (D-06). Chỉ loại tài khoản này tạo được `WORKSPACES` (`owner_user_id`). MVP: một giáo viên một workspace, một workspace một chủ sở hữu. **Không** có hồ sơ `STUDENTS`, không mua khóa, không nhập mã lớp (D-07). |
 | Học sinh | `USERS.account_type = 'student'` (mặc định). Có một hoặc nhiều dòng `STUDENTS` (mỗi workspace một dòng) trỏ về `user_id`. Không tạo được workspace. |
 | Quản trị viên nền tảng | `USERS.platform_role = 'admin'`. **Không** có quyền đọc dữ liệu tenant trực tiếp qua RLS; chỉ qua cổng hỗ trợ (BR-08). |
 
@@ -72,6 +72,7 @@ Ràng buộc: một hồ sơ liên kết tối đa một tài khoản; một tà
 | **D-04** | Chính sách truy cập theo mục 7 (AP-01 đến AP-10) | Mọi "theo chính sách đã công bố" trong spec trỏ về mục này. |
 | **D-05** | Ma trận phân quyền v2 (mục 6); quản trị viên chỉ truy cập qua cổng hỗ trợ có lý do bắt buộc và ghi `AUDIT_LOGS` | |
 | **D-06** | Vai trò (giáo viên / học sinh) được thiết lập **ngay khi tạo tài khoản** và không đổi được; **chỉ giáo viên** tạo được workspace | `USERS.account_type`. Form đăng ký gửi `account_type` trong metadata; trigger chép một lần lúc tạo tài khoản, mọi giá trị khác `teacher` thành `student`. Chặn ở hai tầng: policy RLS và trigger trên `WORKSPACES`. Vai trò là tự chọn, không có bước duyệt giáo viên. |
+| **D-07** | Tài khoản giáo viên **không đóng vai học sinh**: không mua khóa, không nhập mã lớp, không có hồ sơ học sinh, ở mọi workspace (kể cả của chính mình) | `create_order` báo `TEACHER_CANNOT_BE_STUDENT`; `redeem_invite_code` trả `{ok:false, error:'TEACHER_CANNOT_BE_STUDENT'}`. Trigger chặn tại `STUDENTS.user_id`, `JOIN_REQUESTS.user_id`, `ORDERS.buyer_user_id`. Giáo viên muốn học khóa của người khác phải dùng tài khoản học sinh riêng. |
 
 ## 5. Ưu tiên phạm vi
 
@@ -685,6 +686,7 @@ So với kế hoạch trước: lát 4 gồm nhập mã lớp tối thiểu đ�
 
 | Phiên bản | Ngày | Thay đổi |
 |---|---|---|
+| 0.5 | 15/11/2026 | D-07: tài khoản giáo viên không đóng vai học sinh (không mua khóa, không nhập mã lớp, không có hồ sơ `STUDENTS`); mã lỗi `TEACHER_CANNOT_BE_STUDENT` |
 | 0.4 | 15/11/2026 | D-06: vai trò gán lúc tạo tài khoản (`USERS.account_type`), chỉ giáo viên tạo được workspace; AU-01 chọn vai trò khi đăng ký; thêm hàng "Tạo workspace" vào ma trận phân quyền |
 | 0.3 | 14/11/2026 | Theo bản cài đặt SQL: AP-06 thêm việc rút học sinh khỏi lớp khi hoàn tiền gói theo lớp; BR-05 áp dụng cho mọi đường vào lớp; thêm bảng vận hành `invite_attempts` (BR-09); `record_payment` chỉ từ `pending_payment`; người từng bị xóa khỏi lớp phải được duyệt lại khi nhập mã; bài học cần ít nhất một học liệu `ready` mới xuất bản được |
 | 0.2 | 14/11/2026 | Chốt D-01 đến D-05; ERD v2 (22 bảng); thêm 6 màn hình (ST-05, ST-06, ST-07, AU-01, DB-01, AD-01); thêm AP-01 đến AP-10, BR-01 đến BR-12, SEC-01 đến SEC-07; sửa AC-04, AC-11; 15 ngoại lệ thành ca kiểm thử |

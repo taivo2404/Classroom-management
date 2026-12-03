@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
+    ...(process.env.CODESPACES === "true" && { turbopackFileSystemCacheForDev: false }),
     serverActions: {
       // Codespaces có thể chuyển tiếp Host nội bộ nhưng giữ Origin của trình duyệt.
       allowedOrigins: devOrigins,

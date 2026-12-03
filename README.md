@@ -29,6 +29,16 @@ Nếu Supabase đã chạy trước khi cập nhật mẫu email, chạy `npx su
 
 Nếu Next.js báo `Invalid Server Actions request` khi gửi biểu mẫu, dừng Next.js rồi chạy `npm run dev:codespaces -- https://ten-codespace-3000.app.github.dev` với URL sao chép từ tab **Ports**. Terminal sẽ hiển thị địa chỉ được phép gửi biểu mẫu.
 
+Codespaces không lưu cache biên dịch Turbopack giữa các lần chạy dev để tiết kiệm dung lượng. Lần tải đầu sau khi khởi động có thể chậm hơn. Nếu gặp cảnh báo gần đầy ổ đĩa, dừng Next.js bằng **Ctrl+C** rồi chạy trong thư mục dự án:
+
+```bash
+rm -rf -- .next/dev
+df -h .
+npm run dev:codespaces
+```
+
+`.next/dev` chứa tệp biên dịch được Next.js tạo lại. Nếu dung lượng vẫn thấp, dùng `docker system df` để xem Docker đang dùng bao nhiêu. Giữ các Docker volume của Supabase để bảo toàn cơ sở dữ liệu và học liệu.
+
 ## Kiểm tra
 
 ```bash

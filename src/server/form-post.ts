@@ -7,6 +7,7 @@ export async function handleFormPost(
   request: NextRequest,
   handle: (form: FormData) => Promise<FormResult>,
   returnPath: (form: FormData) => string,
+  bodyLimit = 16_384,
 ) {
   const origin = request.headers.get("origin");
   const fetchSite = request.headers.get("sec-fetch-site");
@@ -26,7 +27,7 @@ export async function handleFormPost(
       const { done, value } = await reader.read();
       if (done) break;
       body += value;
-      if (body.length > 16_384) {
+      if (body.length > bodyLimit) {
         await reader.cancel();
         return NextResponse.json({ message: "Biểu mẫu quá dài." }, { status: 413 });
       }

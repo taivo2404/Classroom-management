@@ -3,24 +3,13 @@
 import { redirect } from "next/navigation";
 import * as z from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { classSchema, classStatusSchema, idSchema, memberStatusSchema, memberTransitions, studentSchema } from "@/lib/validation/classes";
+import { classStatusSchema, idSchema, memberStatusSchema, memberTransitions, studentSchema } from "@/lib/validation/classes";
 import { requireTeacherWorkspace } from "@/server/session";
-import { changeClassStatus, classError, getClass, saveClass, softDeleteClass } from "@/server/classes";
+import { changeClassStatus, classError, getClass, softDeleteClass } from "@/server/classes";
 import { addMember, changeMemberStatus, createStudent } from "@/server/class-students";
 import { str, type FormState } from "./form-state";
 
 const classList = "/teacher/classes";
-
-export async function saveClassAction(id: string | null, _previous: FormState, form: FormData): Promise<FormState> {
-  const workspace = await requireTeacherWorkspace();
-  if (id !== null && !idSchema.safeParse(id).success) return { message: "Lớp không hợp lệ." };
-  const raw = Object.fromEntries(Object.keys(classSchema.shape).map((key) => [key, str(form, key)]));
-  const parsed = classSchema.safeParse(raw);
-  if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors, values: raw };
-  const result = await saveClass(await createClient(), workspace.id, parsed.data, id ?? undefined);
-  if (!result.data) return { message: classError(result.error, "Lớp đã tồn tại."), values: raw };
-  redirect(classList + "/" + result.data.id);
-}
 
 export async function classStatusAction(id: string, _previous: FormState, form: FormData): Promise<FormState> {
   const workspace = await requireTeacherWorkspace();

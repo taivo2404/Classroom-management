@@ -13,6 +13,18 @@ npm run dev                         # http://localhost:3000
 
 Email xác nhận đăng ký xem ở Mailpit (hộp thư giả của CLI): http://127.0.0.1:54324.
 
+## Chạy trong GitHub Codespaces
+
+Trong Terminal của Codespaces, dùng Node.js 22 trở lên và chạy:
+
+```bash
+npm ci
+npx supabase start
+npm run dev:codespaces
+```
+
+Mở cổng **3000** từ tab **Ports** và giữ ở chế độ **Private**. Lệnh `dev:codespaces` đọc API URL và khóa Publishable hoặc anon từ Supabase local, rồi truyền chúng cho Next.js. Lệnh cũng dùng URL chuyển tiếp của Codespace khi biến môi trường GitHub có sẵn. Để thử đăng ký qua email, cấu hình URL đó và đường dẫn `/auth/callback` trong phần `[auth]` của `supabase/config.toml`.
+
 ## Kiểm tra
 
 ```bash

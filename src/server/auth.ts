@@ -3,7 +3,7 @@ import * as z from "zod";
 import { getEnv } from "@/lib/env";
 import { safeNextPath } from "@/lib/routing";
 import { createClient } from "@/lib/supabase/server";
-import { LoginSchema, SignupSchema } from "@/lib/validation/auth";
+import { ConfirmSignupSchema, LoginSchema, SignupSchema } from "@/lib/validation/auth";
 import { str, type FormState } from "@/actions/form-state";
 
 type AuthResult = NonNullable<FormState> | { redirectTo: string };
@@ -75,4 +75,28 @@ export async function authenticateAccount(formData: FormData): Promise<AuthResul
     return { message: "Email hoặc mật khẩu không đúng.", values };
   }
   return { redirectTo: next };
+}
+
+export async function confirmSignup(formData: FormData): Promise<AuthResult> {
+  const parsed = ConfirmSignupSchema.safeParse({ email: str(formData, "email"), token: str(formData, "token") });
+  if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.verifyOtp({ type: "signup", ...parsed.data });
+  if (error) return { message: "Mã xác nhận sai hoặc đã hết hạn. Hãy dùng mã mới nhất trong hộp thư." };
+  return { redirectTo: "/" };
+}
+
+export async function resendSignupEmail(formData: FormData): Promise<AuthResult> {
+  const email = ConfirmSignupSchema.shape.email.safeParse(str(formData, "email"));
+  if (!email.success) return { message: "Email không hợp lệ. Hãy quay lại trang đăng ký." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: email.data,
+    options: { emailRedirectTo: `${getEnv().NEXT_PUBLIC_SITE_URL}/auth/callback` },
+  });
+  if (error?.status && error.status >= 500) return { message: "Không gửi lại được email. Hãy thử lại sau." };
+  return { redirectTo: `/check-email?email=${encodeURIComponent(email.data)}&resent=1` };
 }

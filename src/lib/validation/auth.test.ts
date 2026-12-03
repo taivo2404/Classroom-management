@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LoginSchema, SignupSchema } from "./auth";
+import { ConfirmSignupSchema, LoginSchema, SignupSchema } from "./auth";
 
 const valid = {
   fullName: "  Nguyễn Thị Lan ",
@@ -45,5 +45,21 @@ describe("LoginSchema", () => {
   });
   it("từ chối mật khẩu rỗng", () => {
     expect(LoginSchema.safeParse({ email: "a@b.co", password: "" }).success).toBe(false);
+  });
+});
+
+describe("ConfirmSignupSchema", () => {
+  it("giữ số 0 đầu mã và chuẩn hóa email", () => {
+    expect(ConfirmSignupSchema.parse({ email: valid.email, token: " 012345 " })).toEqual({
+      email: "lan@example.com",
+      token: "012345",
+    });
+  });
+
+  it("từ chối mã sai định dạng và email không hợp lệ", () => {
+    for (const token of ["", "12345", "1234567", "abcdef"]) {
+      expect(ConfirmSignupSchema.safeParse({ email: valid.email, token }).success).toBe(false);
+    }
+    expect(ConfirmSignupSchema.safeParse({ email: "sai-email", token: "123456" }).success).toBe(false);
   });
 });

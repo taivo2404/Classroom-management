@@ -1,10 +1,18 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getEnv } from "@/lib/env";
-import { authenticateAccount, registerAccount } from "@/server/auth";
+import { authenticateAccount, confirmSignup, registerAccount, resendSignupEmail } from "@/server/auth";
+
+const handlers = new Map([
+  ["signup", registerAccount],
+  ["login", authenticateAccount],
+  ["confirm", confirmSignup],
+  ["resend", resendSignupEmail],
+]);
 
 export async function POST(request: NextRequest, { params }: RouteContext<"/auth/forms/[operation]">) {
   const { operation } = await params;
-  if (operation !== "signup" && operation !== "login") return new Response(null, { status: 404 });
+  const handle = handlers.get(operation);
+  if (!handle) return new Response(null, { status: 404 });
 
   const origin = request.headers.get("origin");
   const fetchSite = request.headers.get("sec-fetch-site");
@@ -33,7 +41,7 @@ export async function POST(request: NextRequest, { params }: RouteContext<"/auth
 
   const form = new FormData();
   for (const [name, value] of new URLSearchParams(body)) form.append(name, value);
-  const result = operation === "signup" ? await registerAccount(form) : await authenticateAccount(form);
+  const result = await handle(form);
   const headers = { "Cache-Control": "no-store" };
   if (request.headers.get("accept") === "application/json") {
     return NextResponse.json(result, { status: "redirectTo" in result ? 200 : 422, headers });
@@ -46,8 +54,11 @@ export async function POST(request: NextRequest, { params }: RouteContext<"/auth
     .filter((message) => typeof message === "string")
     .map((message) => "<li>" + message.replaceAll("&", "&amp;").replaceAll("<", "&lt;") + "</li>")
     .join("");
+  const returnPath = operation === "confirm" || operation === "resend"
+    ? `/check-email?email=${encodeURIComponent(String(form.get("email") ?? ""))}`
+    : `/${operation}`;
   return new Response(
-    `<!doctype html><html lang="vi"><meta charset="utf-8"><title>ClassHub</title><h1>Kiểm tra biểu mẫu</h1><ul>${messages}</ul><a href="/${operation}">Quay lại</a></html>`,
+    `<!doctype html><html lang="vi"><meta charset="utf-8"><title>ClassHub</title><h1>Kiểm tra biểu mẫu</h1><ul>${messages}</ul><a href="${returnPath}">Quay lại</a></html>`,
     { status: 422, headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } },
   );
 }

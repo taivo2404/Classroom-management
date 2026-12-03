@@ -35,3 +35,8 @@ export const LoginSchema = z.object({
   password: z.string().min(1, { error: "Hãy nhập mật khẩu." }).max(72),
 });
 export type LoginInput = z.infer<typeof LoginSchema>;
+
+export const ConfirmSignupSchema = z.object({
+  email,
+  token: z.string().trim().regex(/^\d{6}$/, { error: "Hãy nhập mã xác nhận gồm 6 chữ số." }),
+});

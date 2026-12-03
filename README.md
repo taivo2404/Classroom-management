@@ -11,7 +11,7 @@ cp .env.example .env.local          # điền NEXT_PUBLIC_SUPABASE_PUBLISHABLE_K
 npm run dev                         # http://localhost:3000
 ```
 
-Email xác nhận đăng ký xem ở Mailpit (hộp thư giả của CLI): http://127.0.0.1:54324.
+Supabase local giữ email xác nhận trong [Mailpit](http://127.0.0.1:54324). Mở thư mới nhất rồi nhập mã 6 chữ số trên trang **Kiểm tra email**.
 
 ## Chạy trong GitHub Codespaces
 
@@ -23,7 +23,9 @@ npx supabase start
 npm run dev:codespaces
 ```
 
-Mở cổng **3000** từ tab **Ports** và giữ ở chế độ **Private**. Lệnh `dev:codespaces` đọc API URL và khóa Publishable hoặc anon từ Supabase local, rồi truyền chúng cho Next.js. Lệnh cũng dùng URL chuyển tiếp của Codespace khi biến môi trường GitHub có sẵn. Để thử đăng ký qua email, cấu hình URL đó và đường dẫn `/auth/callback` trong phần `[auth]` của `supabase/config.toml`.
+Trong tab **Ports**, mở cổng **3000** cho ClassHub và chuyển tiếp cổng **54324** cho Mailpit. Giữ cả hai cổng ở chế độ **Private**. Lệnh `dev:codespaces` lấy cấu hình từ Supabase local và gắn link Mailpit trên trang **Kiểm tra email**. Thư xác nhận xuất hiện trong Mailpit. Nhập mã 6 chữ số của thư mới nhất để kích hoạt tài khoản.
+
+Nếu Supabase đã chạy trước khi cập nhật mẫu email, chạy `npx supabase stop` rồi `npx supabase start` để nạp mẫu mới. Chọn **Gửi lại mã** nếu đã đăng ký trước đó; dùng cùng địa chỉ email để xác nhận tài khoản đã tạo.
 
 Nếu Next.js báo `Invalid Server Actions request` khi gửi biểu mẫu, dừng Next.js rồi chạy `npm run dev:codespaces -- https://ten-codespace-3000.app.github.dev` với URL sao chép từ tab **Ports**. Terminal sẽ hiển thị địa chỉ được phép gửi biểu mẫu.
 

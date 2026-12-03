@@ -25,6 +25,11 @@ enabled = true
 double_confirm_changes = true
 # Bật: người dùng phải xác nhận email (D-06 và D-03 dựa vào email đã xác minh)
 enable_confirmations = true
+otp_length = 6
+
+[auth.email.template.confirmation]
+subject = "Mã xác nhận tài khoản ClassHub"
+content_path = "./supabase/templates/confirmation.html"
 
 # Hộp thư giả để đọc email xác nhận (giao diện Mailpit). Từ CLI v3 mục này tên là [local_smtp].
 [local_smtp]

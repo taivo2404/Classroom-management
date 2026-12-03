@@ -17,7 +17,7 @@ if (status.status !== 0) {
   process.exit(1);
 }
 
-const { API_URL: apiUrl, PUBLISHABLE_KEY: publishable, ANON_KEY: anon } = parseEnv(status.stdout);
+const { API_URL: apiUrl, PUBLISHABLE_KEY: publishable, ANON_KEY: anon, MAILPIT_URL, INBUCKET_URL } = parseEnv(status.stdout);
 const key = publishable || anon;
 if (!apiUrl || !key || key.length < 20) {
   console.error("Supabase local chưa trả về API URL và khóa Publishable hoặc anon.");
@@ -27,6 +27,8 @@ if (!apiUrl || !key || key.length < 20) {
 const port = process.env.PORT ?? "3000";
 const codespaceUrl = explicitUrl ?? getCodespaceUrl(port);
 const siteUrl = codespaceUrl?.origin ?? `http://localhost:${port}`;
+const mailbox = new URL(MAILPIT_URL || INBUCKET_URL || "http://127.0.0.1:54324");
+const mailboxUrl = codespaceUrl ? siteUrl.replace(/-\d+(?=\.)/, `-${mailbox.port || "54324"}`) : mailbox.origin;
 if (codespaceUrl) console.log("Địa chỉ Codespaces dùng để gửi biểu mẫu:", codespaceUrl.origin);
 
 const next = spawn(process.execPath, [
@@ -38,6 +40,7 @@ const next = spawn(process.execPath, [
     NEXT_PUBLIC_SUPABASE_URL: apiUrl,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
     NEXT_PUBLIC_SITE_URL: siteUrl,
+    CLASSHUB_MAILPIT_URL: mailboxUrl,
     ...(explicitUrl && { CLASSHUB_CODESPACE_URL: explicitUrl.origin }),
   },
 });

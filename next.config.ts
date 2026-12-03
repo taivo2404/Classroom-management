@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
+import { getCodespaceUrl } from "./tools/codespace-url.mjs";
 
-const devHost = process.env.CLASSHUB_DEV_HOST;
+const devHost = getCodespaceUrl()?.host;
 const devOrigins = devHost ? [devHost] : undefined;
 
 const nextConfig: NextConfig = {

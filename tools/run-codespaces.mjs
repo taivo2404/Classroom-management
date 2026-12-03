@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { parseEnv } from "node:util";
+import { getCodespaceUrl } from "./codespace-url.mjs";
 
 const status = spawnSync("npx", ["--yes", "supabase", "status", "-o", "env"], {
   encoding: "utf8",
@@ -17,8 +18,7 @@ if (!apiUrl || !key || key.length < 20) {
 }
 
 const port = process.env.PORT ?? "3000";
-const { CODESPACE_NAME: codespace, GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN: domain } = process.env;
-const siteUrl = codespace && domain ? `https://${codespace}-${port}.${domain}` : `http://localhost:${port}`;
+const siteUrl = getCodespaceUrl(port)?.origin ?? `http://localhost:${port}`;
 
 const next = spawn(process.execPath, [
   "node_modules/next/dist/bin/next", "dev", "--hostname", "0.0.0.0", "--port", String(port),
@@ -29,7 +29,6 @@ const next = spawn(process.execPath, [
     NEXT_PUBLIC_SUPABASE_URL: apiUrl,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
     NEXT_PUBLIC_SITE_URL: siteUrl,
-    CLASSHUB_DEV_HOST: new URL(siteUrl).hostname,
   },
 });
 next.once("error", (error) => {

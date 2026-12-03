@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { deleteCourseContentAction } from "@/actions/courses";
-import { SaveForm } from "@/components/classes/save-form";
+import { TeacherForm } from "@/components/classes/teacher-form";
 import { CourseForm } from "@/components/courses/course-form";
 import { OutlineForm } from "@/components/courses/outline-form";
 import { PublicationForm } from "@/components/courses/publication-form";
@@ -67,9 +66,9 @@ async function Editor({ params }: { params: Params }) {
     <details className="rounded-xl border border-border bg-card p-4">
       <summary className="cursor-pointer font-medium">Xóa khóa học</summary>
       <div className="pt-3">
-        <SaveForm action={deleteCourseContentAction.bind(null, courseId, null)} label="Xóa khóa học">
+        <TeacherForm operation="delete-content" fields={{ course: courseId }} label="Xóa khóa học">
           <label className="flex gap-2"><input type="checkbox" name="confirmed" required />Tôi xác nhận xóa khóa chưa từng có đơn hoặc quyền học.</label>
-        </SaveForm>
+        </TeacherForm>
       </div>
     </details>
   </div>;

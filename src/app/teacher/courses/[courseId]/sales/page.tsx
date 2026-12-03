@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { saveBankAction, saveOfferingAction } from "@/actions/commerce";
-import { SaveForm } from "@/components/classes/save-form";
+import { TeacherForm } from "@/components/classes/teacher-form";
 import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/server";
 import { idSchema } from "@/lib/validation/classes";
@@ -32,11 +31,11 @@ async function Sales({ params }: { params: Params }) {
     <Link href="/teacher/orders" className="text-primary hover:underline">Đơn và thanh toán</Link>
     <section className="grid gap-3 rounded-xl border border-border bg-card p-4">
       <h2 className="text-lg font-semibold">Tài khoản nhận tiền của workspace</h2>
-      <SaveForm action={saveBankAction.bind(null, courseId)} label="Lưu thông tin chuyển khoản">
+      <TeacherForm operation="save-bank" fields={{ course: courseId }} label="Lưu thông tin chuyển khoản">
         <label className="grid gap-1">Ngân hàng<Input name="bank_name" defaultValue={bank?.bank_name} required maxLength={120} /></label>
         <label className="grid gap-1">Tên chủ tài khoản<Input name="account_name" defaultValue={bank?.account_name} required maxLength={120} /></label>
         <label className="grid gap-1">Số tài khoản<Input name="account_number" inputMode="numeric" defaultValue={bank?.account_number} required maxLength={30} /></label>
-      </SaveForm>
+      </TeacherForm>
     </section>
     {offerings.map((offer) => <details key={offer.id} className="rounded-xl border border-border bg-card p-4">
       <summary className="cursor-pointer font-medium">{offer.title} · {vnd(offer.price_vnd)} · {offer.status === "on_sale" ? "Mở bán" : offer.status === "closed" ? "Đã đóng" : "Bản nháp"}</summary>
@@ -50,7 +49,7 @@ async function Sales({ params }: { params: Params }) {
 }
 
 function OfferingForm({ course, classes, offer }: { course: string; classes: Seller["classes"]; offer?: Seller["offerings"][number] }) {
-  return <SaveForm action={saveOfferingAction.bind(null, course, offer?.id ?? null)} label={offer ? "Lưu gói" : "Tạo gói"}>
+  return <TeacherForm operation="save-offering" fields={{ course, offering: offer?.id }} label={offer ? "Lưu gói" : "Tạo gói"}>
     <label className="grid gap-1">Tên gói<Input name="title" defaultValue={offer?.title} maxLength={160} required /></label>
     <label className="grid gap-1">Giá (đồng)<Input name="price_vnd" type="number" min={1} step={1} defaultValue={offer?.price_vnd} required /></label>
     <label className="grid gap-1">Số ngày truy cập<Input name="access_days" type="number" min={1} max={9999} defaultValue={offer?.access_days ?? ""} placeholder="Không hết hạn" /></label>
@@ -62,5 +61,5 @@ function OfferingForm({ course, classes, offer }: { course: string; classes: Sel
     <label className="grid gap-1">Trạng thái<select name="status" defaultValue={offer?.status ?? "draft"} className="rounded-lg border border-border bg-card p-2">
       <option value="draft">Bản nháp</option><option value="on_sale">Mở bán</option><option value="closed">Đóng</option>
     </select></label>
-  </SaveForm>;
+  </TeacherForm>;
 }

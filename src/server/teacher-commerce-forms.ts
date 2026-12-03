@@ -1,0 +1,63 @@
+import "server-only";
+
+import * as z from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { idSchema } from "@/lib/validation/classes";
+import { amount, bankSchema, commerceError, offeringSchema } from "@/lib/validation/commerce";
+import { getOrders, saveBank, saveOffering, sellerData } from "@/server/commerce";
+import { getCourse } from "@/server/courses";
+import { str, type FormResult } from "@/actions/form-state";
+
+const valid = (value: string) => idSchema.safeParse(value).success;
+const teacherPath = (course: string) => "/teacher/courses/" + course + "/sales";
+
+export async function saveBankAction(workspace: string, course: string, form: FormData): Promise<FormResult> {
+  const settings = bankSchema.safeParse(Object.fromEntries(Object.keys(bankSchema.shape).map((key) => [key, str(form, key)])));
+  if (!valid(course) || !settings.success) return { message: "Kiểm tra tên ngân hàng, số tài khoản và tên chủ tài khoản." };
+  const client = await createClient();
+  if (!await getCourse(client, workspace, course)) return { message: "Không tìm thấy khóa học." };
+  if ((await saveBank(client, workspace, settings.data)).error) return { message: "Không lưu được thông tin chuyển khoản." };
+  return { redirectTo: teacherPath(course) };
+}
+
+export async function saveOfferingAction(workspace: string, course: string, id: string | null, form: FormData): Promise<FormResult> {
+  const parsed = offeringSchema.safeParse(Object.fromEntries(Object.keys(offeringSchema.shape).map((key) => [key, str(form, key)])));
+  if (!valid(course) || (id !== null && !valid(id)) || !parsed.success) return { message: "Kiểm tra tên gói, giá và thời hạn." };
+  const client = await createClient();
+  const target = await getCourse(client, workspace, course);
+  if (!target) return { message: "Không tìm thấy khóa học." };
+  const seller = await sellerData(client, workspace, course);
+  const existing = id ? seller.offerings.find((offer) => offer.id === id) : null;
+  if (id && !existing) return { message: "Không tìm thấy gói." };
+  const data = parsed.data;
+  const classId = existing ? existing.class_id : data.class_id;
+  if (data.status === "on_sale" && (target.status !== "published" || !seller.bank ||
+      (classId && !seller.classes.some((item) => item.id === classId && item.status === "active")))) {
+    return { message: "Để mở bán, cần xuất bản khóa, lưu thông tin chuyển khoản và chọn lớp đang hoạt động nếu gói theo lớp." };
+  }
+  const result = await saveOffering(client, workspace, course, id, {
+    ...data, course_id: course, workspace_id: workspace, class_id: classId, kind: classId ? "class_bound" : "self_paced",
+    sale_starts_at: existing?.sale_starts_at ?? null, sale_ends_at: existing?.sale_ends_at ?? null,
+  });
+  if (!result.data) return { message: commerceError(result.error?.message) };
+  return { redirectTo: teacherPath(course) };
+}
+
+export async function teacherOrderAction(workspace: string, order: string, command: string, form: FormData): Promise<FormResult> {
+  const op = z.enum(["confirm", "reject", "refund", "pay"]).safeParse(command);
+  const reason = str(form, "reason").trim();
+  const bankRef = str(form, "bank_ref").trim();
+  const value = amount.safeParse(str(form, "amount"));
+  if (!valid(order) || !op.success || reason.length > 500 || bankRef.length > 160 ||
+      ((op.data === "reject" || op.data === "refund") && !reason) ||
+      ((op.data === "pay" || op.data === "refund") && !value.success)) return { message: "Kiểm tra số tiền, mã giao dịch và lý do." };
+  const client = await createClient();
+  if (!(await getOrders(client, workspace, order)).length) return { message: "Không tìm thấy đơn." };
+  const result = op.data === "confirm" ? await client.rpc("confirm_order", { p_order_id: order, p_note: reason || undefined })
+    : op.data === "reject" ? await client.rpc("reject_order", { p_order_id: order, p_reason: reason })
+    : op.data === "pay" && value.success ? await client.rpc("record_payment", { p_order_id: order, p_amount_vnd: value.data, p_bank_ref: bankRef || undefined })
+    : await client.rpc("record_refund", { p_order_id: order, p_amount_vnd: value.data!, p_reason: reason,
+      p_revoke_access: form.get("revoke") === "on", p_remove_member: form.get("remove_member") === "on" });
+  if (result.error) return { message: commerceError(result.error.message) };
+  return { redirectTo: "/teacher/orders/" + order };
+}

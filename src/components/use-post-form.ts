@@ -12,16 +12,21 @@ export function usePostForm() {
     event.preventDefault();
     if (pending) return;
     const form = event.currentTarget;
-    const fields = new URLSearchParams();
-    for (const [name, value] of new FormData(form)) {
-      if (typeof value === "string") fields.append(name, value);
+    const formData = new FormData(form);
+    let body: FormData | URLSearchParams = formData;
+    if (form.enctype !== "multipart/form-data") {
+      const fields = new URLSearchParams();
+      for (const [name, value] of formData) {
+        if (typeof value === "string") fields.append(name, value);
+      }
+      body = fields;
     }
     setPending(true);
     try {
       const response = await fetch(form.action, {
         method: "POST",
         headers: { Accept: "application/json" },
-        body: fields,
+        body,
       });
       const result = await response.json();
       if (response.ok && typeof result.redirectTo === "string") {

@@ -1,9 +1,8 @@
 "use client";
 
-import { createStudentAction } from "@/actions/classes";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { SaveForm } from "./save-form";
+import { TeacherForm } from "./teacher-form";
 
 const fields = [
   { name: "full_name", label: "Họ tên", maxLength: 160, required: true },
@@ -14,12 +13,12 @@ const fields = [
 
 export function StudentForm({ classId }: { classId: string }) {
   return (
-    <SaveForm action={createStudentAction.bind(null, classId)} label="Tạo hồ sơ">
+    <TeacherForm operation="create-student" fields={{ class: classId }} label="Tạo hồ sơ">
       {(state) => fields.map(({ name, label, ...props }) => (
         <Field key={name} id={name} label={label} errors={state?.errors?.[name]}>
           <Input id={name} name={name} defaultValue={state?.values?.[name] ?? ""} {...props} />
         </Field>
       ))}
-    </SaveForm>
+    </TeacherForm>
   );
 }

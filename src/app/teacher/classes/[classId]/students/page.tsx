@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { addMemberAction, memberStatusAction } from "@/actions/classes";
 import { Pagination } from "@/components/classes/pagination";
-import { SaveForm } from "@/components/classes/save-form";
+import { TeacherForm } from "@/components/classes/teacher-form";
 import { StudentForm } from "@/components/classes/student-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -62,12 +61,12 @@ async function Roster({ params, searchParams }: Props) {
                 <p className="text-sm text-muted">{memberLabels[member.status]}{student.student_code && " · " + student.student_code}</p>
               </div>
               {transitions.length > 0 && (
-                <SaveForm action={memberStatusAction.bind(null, classId, member.id, member.status)} label="Cập nhật">
+                <TeacherForm operation="member-status" fields={{ class: classId, member: member.id, current: member.status }} label="Cập nhật">
                   <select name="status" aria-label={"Trạng thái mới của " + student.full_name}
                     className="h-10 rounded-lg border border-border bg-card px-2">
                     {transitions.map((status) => <option key={status} value={status}>{memberLabels[status]}</option>)}
                   </select>
-                </SaveForm>
+                </TeacherForm>
               )}
             </li>
           );
@@ -89,7 +88,7 @@ async function Roster({ params, searchParams }: Props) {
                 <p role="status" className="text-sm">Đã tạo hồ sơ. Chọn « Thêm vào lớp » để ghi danh.</p>
               )}
               {candidates.length ? (
-                <SaveForm action={addMemberAction.bind(null, classId)} label="Thêm vào lớp">
+                <TeacherForm operation="add-member" fields={{ class: classId }} label="Thêm vào lớp">
                   <select name="student" aria-label="Hồ sơ học sinh" defaultValue={preselected.data ?? ""} required
                     className="h-10 min-w-0 rounded-lg border border-border bg-card px-2">
                     <option value="" disabled>Chọn học sinh</option>
@@ -99,7 +98,7 @@ async function Roster({ params, searchParams }: Props) {
                       </option>
                     ))}
                   </select>
-                </SaveForm>
+                </TeacherForm>
               ) : <p className="text-sm text-muted">Không tìm thấy hồ sơ có thể thêm.</p>}
             </CardContent>
           </Card>

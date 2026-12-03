@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { classStatusAction, deleteClassAction } from "@/actions/classes";
 import { ClassForm } from "@/components/classes/class-form";
-import { SaveForm } from "@/components/classes/save-form";
+import { TeacherForm } from "@/components/classes/teacher-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { classDate, memberLabels } from "@/lib/class-display";
@@ -80,17 +79,17 @@ async function ClassOverview({ params }: { params: Params }) {
         <CardHeader><CardTitle>Thông tin lớp</CardTitle></CardHeader>
         <CardContent><ClassForm existing={existing} /></CardContent>
       </Card>
-      <SaveForm action={classStatusAction.bind(null, classId)} label={existing.status === "active" ? "Lưu trữ lớp" : "Khôi phục lớp"}>
+      <TeacherForm operation="class-status" fields={{ class: classId }} label={existing.status === "active" ? "Lưu trữ lớp" : "Khôi phục lớp"}>
         <input type="hidden" name="status" value={existing.status === "active" ? "archived" : "active"} />
         {existing.status === "active" && <p className="text-sm text-muted">Lưu trữ sẽ chặn ghi danh mới và đóng các gói bán gắn với lớp.</p>}
-      </SaveForm>
+      </TeacherForm>
       <details className="rounded-xl border border-border bg-card p-4">
         <summary className="cursor-pointer font-medium">Xóa lớp</summary>
         <div className="grid gap-3 pt-3">
           <p>Lớp sẽ ẩn khỏi danh sách. Mã mời và gói theo lớp ngừng hoạt động. Dữ liệu điểm danh và quyền khóa học đã cấp vẫn được lưu.</p>
-          <SaveForm action={deleteClassAction.bind(null, classId)} label="Xóa lớp">
+          <TeacherForm operation="delete-class" fields={{ class: classId }} label="Xóa lớp">
             <label className="flex gap-2"><input type="checkbox" name="confirmed" required />Tôi xác nhận xóa lớp khỏi danh sách.</label>
-          </SaveForm>
+          </TeacherForm>
         </div>
       </details>
     </div>

@@ -2,6 +2,7 @@ import { memberLabels } from "@/lib/class-display";
 import { createClient } from "@/lib/supabase/server";
 import { idSchema } from "@/lib/validation/classes";
 import { getClass } from "@/server/classes";
+import { isSameOriginForm } from "@/server/form-post";
 import { classReport } from "@/server/reports";
 import { getSessionContext } from "@/server/session";
 
@@ -13,8 +14,7 @@ const csvCell = (input: string | number) => {
 
 export async function POST(request: Request, { params }: { params: Promise<{ classId: string }> }) {
   const { classId } = await params;
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) return new Response(null, { status: 403 });
+  if (!isSameOriginForm(request)) return new Response(null, { status: 403 });
   const session = await getSessionContext();
   if (session?.accountType !== "teacher" || !session.workspace || !idSchema.safeParse(classId).success) return new Response(null, { status: 404 });
   const client = await createClient();

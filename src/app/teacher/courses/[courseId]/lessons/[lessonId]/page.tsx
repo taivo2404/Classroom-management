@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { deleteCourseContentAction, retireMediaAction, updateDurationAction, uploadMediaAction } from "@/actions/courses";
-import { SaveForm } from "@/components/classes/save-form";
+import { TeacherForm } from "@/components/classes/teacher-form";
 import { OutlineForm } from "@/components/courses/outline-form";
 import { PublicationForm } from "@/components/courses/publication-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -57,28 +56,28 @@ async function LessonEditor({ params, searchParams }: Props) {
         {assets.map((asset, index) => <li key={asset.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2">
           <span>{kindLabels[asset.kind]} {index + 1} · {statusLabels[asset.status]}{asset.duration_sec ? " · " + asset.duration_sec + " giây" : ""}</span>
           {asset.status === "ready" && asset.kind === "video" && asset.duration_sec === null &&
-            <SaveForm action={updateDurationAction.bind(null, courseId, lessonId, asset.id)} label="Lưu thời lượng">
+            <TeacherForm operation="video-duration" fields={{ course: courseId, lesson: lessonId, asset: asset.id }} label="Lưu thời lượng">
               <label className="grid gap-1">Thời lượng video cũ (giây)<Input name="duration" type="number" min={1} max={999999} required /></label>
-            </SaveForm>}
-          {asset.status !== "ready" && <SaveForm action={retireMediaAction.bind(null, courseId, lessonId, asset.id)} label="Bỏ qua tệp" />}
+            </TeacherForm>}
+          {asset.status !== "ready" && <TeacherForm operation="retire-media" fields={{ course: courseId, lesson: lessonId, asset: asset.id }} label="Bỏ qua tệp" />}
         </li>)}
       </ul>
-      {lesson.status !== "published" ? <SaveForm action={uploadMediaAction.bind(null, courseId, lessonId)} label="Tải học liệu">
+      {lesson.status !== "published" ? <TeacherForm operation="upload-media" fields={{ course: courseId, lesson: lessonId }} label="Tải học liệu">
         <Field id="lesson-file" label="Video hoặc PDF" hint="MP4, WebM hoặc PDF, tối đa 50 MB.">
           <Input id="lesson-file" name="file" type="file" accept="video/mp4,video/webm,application/pdf" required />
         </Field>
         <Field id="lesson-duration" label="Thời lượng video (giây)" hint="Bắt buộc với video. Bỏ trống khi tải PDF.">
           <Input id="lesson-duration" name="duration" type="number" min={1} max={999999} step={1} />
         </Field>
-      </SaveForm> : <p className="text-sm text-muted">Ẩn bài học để thêm học liệu.</p>}
+      </TeacherForm> : <p className="text-sm text-muted">Ẩn bài học để thêm học liệu.</p>}
     </CardContent></Card>
     <details className="rounded-xl border border-border bg-card p-4">
       <summary className="cursor-pointer font-medium">Xóa bài học</summary>
       <div className="grid gap-3 pt-3">
         <p>{affected} học sinh có tiến độ ở bài này. {affected > 0 && "Nên dùng nút Ẩn để có thể mở lại bài."}</p>
-        <SaveForm action={deleteCourseContentAction.bind(null, courseId, lessonId)} label="Xóa bài học">
+        <TeacherForm operation="delete-content" fields={{ course: courseId, lesson: lessonId }} label="Xóa bài học">
           <label className="flex gap-2"><input type="checkbox" name="confirmed" required />Tôi xác nhận xóa bài khỏi chương trình học.</label>
-        </SaveForm>
+        </TeacherForm>
       </div>
     </details>
   </div>;

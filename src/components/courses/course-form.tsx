@@ -1,7 +1,6 @@
 "use client";
 
-import { saveCourseAction } from "@/actions/courses";
-import { SaveForm } from "@/components/classes/save-form";
+import { TeacherForm } from "@/components/classes/teacher-form";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
@@ -17,7 +16,7 @@ const fields = [
 type Existing = { id: string } & Partial<Record<(typeof fields)[number]["key"], string | null>>;
 
 export function CourseForm({ existing }: { existing?: Existing }) {
-  return <SaveForm action={saveCourseAction.bind(null, existing?.id ?? null)} label={existing ? "Lưu thông tin" : "Tạo khóa học"}>
+  return <TeacherForm operation="save-course" fields={{ course: existing?.id }} label={existing ? "Lưu thông tin" : "Tạo khóa học"}>
     {(state) => fields.map((field) => {
       const id = "course-" + field.key;
       const value = state?.values?.[field.key] ?? existing?.[field.key] ?? "";
@@ -28,5 +27,5 @@ export function CourseForm({ existing }: { existing?: Existing }) {
           : <Input name={field.key} id={id} maxLength={field.max} defaultValue={value} required={field.key === "title"} />}
       </Field>;
     })}
-  </SaveForm>;
+  </TeacherForm>;
 }

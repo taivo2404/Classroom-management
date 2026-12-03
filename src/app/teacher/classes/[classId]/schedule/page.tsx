@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { saveSessionAction } from "@/actions/schedule";
-import { SaveForm } from "@/components/classes/save-form";
+import { TeacherForm } from "@/components/classes/teacher-form";
 import { Input } from "@/components/ui/input";
 import { classDate } from "@/lib/class-display";
 import { createClient } from "@/lib/supabase/server";
@@ -43,12 +42,12 @@ async function Schedule({ params }: { params: Params }) {
 }
 
 function SessionForm({ classId, existing }: { classId: string; existing?: Session }) {
-  return <SaveForm action={saveSessionAction.bind(null, classId, existing?.id ?? null)} label={existing ? "Lưu buổi học" : "Tạo buổi học"}>
+  return <TeacherForm operation="save-session" fields={{ class: classId, session: existing?.id }} label={existing ? "Lưu buổi học" : "Tạo buổi học"}>
     <label className="grid gap-1">Tên buổi<Input name="title" defaultValue={existing?.title} maxLength={160} required /></label>
     <label className="grid gap-1">Bắt đầu (giờ Việt Nam)<Input name="starts_at" type="datetime-local" defaultValue={localDateTime(existing?.starts_at)} required /></label>
     <label className="grid gap-1">Kết thúc (giờ Việt Nam)<Input name="ends_at" type="datetime-local" defaultValue={localDateTime(existing?.ends_at)} required /></label>
     <label className="grid gap-1">Trạng thái<select name="status" defaultValue={existing?.status ?? "scheduled"} className="rounded-lg border border-border bg-card p-2">
       {Object.entries(sessionLabels).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
     </select></label>
-  </SaveForm>;
+  </TeacherForm>;
 }

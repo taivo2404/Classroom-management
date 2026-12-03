@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { assignFromCourseAction, manualAccessAction } from "@/actions/reports";
-import { SaveForm } from "@/components/classes/save-form";
+import { TeacherForm } from "@/components/classes/teacher-form";
 import { Input } from "@/components/ui/input";
 import { classDate } from "@/lib/class-display";
 import { createClient } from "@/lib/supabase/server";
@@ -33,15 +32,15 @@ async function Access({ params }: { params: Params }) {
       {!links.length && <p className="text-muted">Chưa gắn vào lớp.</p>}
       {links.map((link) => <div key={link.id} className="flex flex-wrap items-center justify-between gap-2">
         <span>{classes.find((item) => item.id === link.class_id)?.name ?? "Lớp không còn hiển thị"}</span>
-        <SaveForm action={assignFromCourseAction.bind(null, courseId, true)} label="Gỡ khỏi lớp">
+        <TeacherForm operation="assign-from-course" fields={{ course: courseId, remove: true }} label="Gỡ khỏi lớp">
           <input type="hidden" name="class" value={link.class_id} /><input type="hidden" name="link" value={link.id} />
-        </SaveForm>
+        </TeacherForm>
       </div>)}
-      {available.length > 0 && <SaveForm action={assignFromCourseAction.bind(null, courseId, false)} label="Gắn vào lớp">
+      {available.length > 0 && <TeacherForm operation="assign-from-course" fields={{ course: courseId }} label="Gắn vào lớp">
         <label className="grid gap-1">Lớp<select className="rounded-lg border border-border bg-card p-2" name="class">
           {available.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></label>
-      </SaveForm>}
+      </TeacherForm>}
     </section>
     <section className="grid gap-3">
       <h2 className="text-lg font-semibold">Tiến độ học viên</h2>
@@ -53,21 +52,21 @@ async function Access({ params }: { params: Params }) {
         {grants.filter((grant) => grant.student_id === item.student_id).map((grant) => <details key={grant.id}>
           <summary className="cursor-pointer text-sm">{sources[grant.source]} · {grant.status === "active" ? "Đã cấp" : "Đã thu hồi"}
             {grant.expires_at && " · Đến " + classDate.format(new Date(grant.expires_at))}</summary>
-          {grant.status === "active" && <SaveForm action={manualAccessAction.bind(null, courseId, true)} label="Thu hồi quyền này">
+          {grant.status === "active" && <TeacherForm operation="manual-access" fields={{ course: courseId, revoke: true }} label="Thu hồi quyền này">
             <input type="hidden" name="target" value={grant.id} /><label className="grid gap-1">Lý do<Input name="reason" maxLength={500} required /></label>
-          </SaveForm>}
+          </TeacherForm>}
         </details>)}
       </article>)}
     </section>
     {students.length > 0 && <section className="grid gap-3 rounded-xl border border-border bg-card p-4">
       <h2 className="text-lg font-semibold">Cấp quyền thủ công</h2>
-      <SaveForm action={manualAccessAction.bind(null, courseId, false)} label="Cấp quyền">
+      <TeacherForm operation="manual-access" fields={{ course: courseId }} label="Cấp quyền">
         <label className="grid gap-1">Học sinh<select className="rounded-lg border border-border bg-card p-2" name="target">
           {students.map((student) => <option key={student.id} value={student.id}>{student.full_name}{student.student_code && " · " + student.student_code}</option>)}
         </select></label>
         <label className="grid gap-1">Số ngày truy cập<Input type="number" name="days" min={1} max={9999} placeholder="Không hết hạn" /></label>
         <label className="grid gap-1">Lý do<Input name="reason" maxLength={500} required /></label>
-      </SaveForm>
+      </TeacherForm>
     </section>}
   </div>;
 }

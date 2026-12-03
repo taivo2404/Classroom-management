@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { markAttendanceAction } from "@/actions/schedule";
-import { SaveForm } from "@/components/classes/save-form";
+import { TeacherForm } from "@/components/classes/teacher-form";
 import { Input } from "@/components/ui/input";
 import { classDate } from "@/lib/class-display";
 import { createClient } from "@/lib/supabase/server";
@@ -29,12 +28,12 @@ async function Attendance({ params }: { params: Params }) {
     {data.roster.map((member) => <section key={member.student_id} className="grid gap-2 rounded-xl border border-border bg-card p-4">
       <h2 className="font-semibold">{member.students.full_name}</h2>
       <p className="text-sm text-muted">{member.marked ? attendanceLabels[member.marked.status] : "Chưa điểm danh"}</p>
-      {data.session.status !== "cancelled" && <SaveForm action={markAttendanceAction.bind(null, classId, sessionId, member.student_id)} label="Lưu điểm danh">
+      {data.session.status !== "cancelled" && <TeacherForm operation="mark-attendance" fields={{ class: classId, session: sessionId, student: member.student_id }} label="Lưu điểm danh">
         <label className="grid gap-1">Trạng thái<select name="status" className="rounded-lg border border-border bg-card p-2" defaultValue={member.marked?.status ?? "present"}>
           {Object.entries(attendanceLabels).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
         </select></label>
         <label className="grid gap-1">Ghi chú<Input name="note" maxLength={500} defaultValue={member.marked?.note ?? ""} /></label>
-      </SaveForm>}
+      </TeacherForm>}
     </section>)}
   </div>;
 }

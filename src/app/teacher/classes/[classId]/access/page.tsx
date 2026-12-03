@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { assignCourseAction, createInviteAction, decideInviteAction } from "@/actions/participation";
-import { SaveForm } from "@/components/classes/save-form";
+import { TeacherForm } from "@/components/classes/teacher-form";
 import { Input } from "@/components/ui/input";
 import { classDate } from "@/lib/class-display";
 import { createClient } from "@/lib/supabase/server";
@@ -33,30 +32,30 @@ async function Access({ params }: { params: Params }) {
       {!links.length && <p className="text-sm text-muted">Chưa gắn khóa học.</p>}
       {links.map((link) => <div key={link.id} className="flex flex-wrap items-center justify-between gap-2">
         <span>{courses.find((course) => course.id === link.course_id)?.title ?? "Khóa không còn hiển thị"}</span>
-        <SaveForm action={assignCourseAction.bind(null, classId, true)} label="Gỡ khóa">
+        <TeacherForm operation="assign-course" fields={{ class: classId, remove: true }} label="Gỡ khóa">
           <input type="hidden" name="target" value={link.id} />
-        </SaveForm>
+        </TeacherForm>
       </div>)}
-      {classroom.status === "active" && available.length > 0 && <SaveForm action={assignCourseAction.bind(null, classId, false)} label="Gắn khóa">
+      {classroom.status === "active" && available.length > 0 && <TeacherForm operation="assign-course" fields={{ class: classId }} label="Gắn khóa">
         <label className="grid gap-1">Chọn khóa học
           <select name="target" className="rounded-lg border border-border bg-card p-2">
             {available.map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}
           </select>
         </label>
-      </SaveForm>}
+      </TeacherForm>}
     </section>
     <section className="grid gap-3 rounded-xl border border-border bg-card p-4">
       <h2 className="text-lg font-semibold">Mã mời</h2>
-      {classroom.status === "active" && <SaveForm action={createInviteAction.bind(null, classId)} label="Tạo mã">
+      {classroom.status === "active" && <TeacherForm operation="create-invite" fields={{ class: classId }} label="Tạo mã">
         <label className="grid gap-1">Số lượt tối đa<Input name="uses" type="number" min={1} max={999999} placeholder="Không giới hạn" /></label>
         <label className="grid gap-1">Hết hạn sau (giờ)<Input name="hours" type="number" min={1} max={9999} placeholder="Không hết hạn" /></label>
-      </SaveForm>}
+      </TeacherForm>}
       {codes.map((code) => <div key={code.id} className="grid gap-2 border-t border-border pt-3">
         <p><code className="font-semibold">{code.code}</code> · {code.status === "active" ? "Đang bật" : code.status === "revoked" ? "Đã thu hồi" : "Hết hạn"} · {code.used_count}{code.max_uses !== null && "/" + code.max_uses} lượt</p>
         {code.expires_at && <p className="text-sm text-muted">Hết hạn {classDate.format(new Date(code.expires_at))}</p>}
-        {code.status === "active" && <SaveForm action={decideInviteAction.bind(null, classId, code.id, "revoke")} label="Thu hồi mã">
+        {code.status === "active" && <TeacherForm operation="decide-invite" fields={{ class: classId, target: code.id, command: "revoke" }} label="Thu hồi mã">
           <label className="grid gap-1">Lý do<Input name="reason" maxLength={500} /></label>
-        </SaveForm>}
+        </TeacherForm>}
       </div>)}
     </section>
     <section className="grid gap-3 rounded-xl border border-border bg-card p-4">
@@ -66,7 +65,7 @@ async function Access({ params }: { params: Params }) {
         <p>Yêu cầu lúc {classDate.format(new Date(item.created_at))} · {item.match_basis === "none" ? "Chưa khớp hồ sơ" : "Khớp theo " + item.match_basis}</p>
         <p className="break-all text-sm text-muted">{item.full_name ?? "Học sinh"}{item.email ? " · " + item.email : ""}</p>
         <div className="flex flex-wrap gap-3">
-          <SaveForm action={decideInviteAction.bind(null, classId, item.id, "approve")} label="Duyệt">
+          <TeacherForm operation="decide-invite" fields={{ class: classId, target: item.id, command: "approve" }} label="Duyệt">
             <label className="grid gap-1">Liên kết hồ sơ
               <select name="student" className="rounded-lg border border-border bg-card p-2">
                 <option value="">Dùng hồ sơ khớp hoặc tự tạo</option>
@@ -75,8 +74,8 @@ async function Access({ params }: { params: Params }) {
                 </option>)}
               </select>
             </label>
-          </SaveForm>
-          <SaveForm action={decideInviteAction.bind(null, classId, item.id, "reject")} label="Từ chối" />
+          </TeacherForm>
+          <TeacherForm operation="decide-invite" fields={{ class: classId, target: item.id, command: "reject" }} label="Từ chối" />
         </div>
       </div>)}
     </section>

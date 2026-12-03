@@ -1,13 +1,24 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { commitImport, previewImport } from "@/actions/import-students";
+import type { ImportRows } from "@/lib/import/students";
+import type { commitImport, previewImport } from "@/server/student-import-forms";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { readWorkbook } from "@/lib/import/xlsx";
 
 type Preview = NonNullable<Awaited<ReturnType<typeof previewImport>>["rows"]>;
 type Results = NonNullable<Awaited<ReturnType<typeof commitImport>>["rows"]>;
+async function postImport<T>(operation: "preview" | "commit", classId: string, rows: ImportRows): Promise<T> {
+  const response = await fetch("/forms/teacher-import/" + operation, {
+    method: "POST",
+    body: new URLSearchParams({ class: classId, rows: JSON.stringify(rows) }),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error ?? result.message ?? "Không gửi được dữ liệu nhập.");
+  return result;
+}
+
 const errors: Record<string, string> = {
   DUPLICATE: "Trùng email hoặc mã học sinh.", CLASS_FULL: "Lớp đã đủ sĩ số.",
   CLASS_ARCHIVED: "Lớp đã lưu trữ.", INVALID_ROW: "Dữ liệu không hợp lệ.",
@@ -31,7 +42,7 @@ export function StudentImport({ classId }: { classId: string }) {
     if (!file) return;
     setBusy(true);
     try {
-      const result = await previewImport(classId, await readWorkbook(file));
+      const result = await postImport<Awaited<ReturnType<typeof previewImport>>>("preview", classId, await readWorkbook(file));
       if (result.rows) setPreview(result.rows);
       else setMessage(result.error);
     } catch (error) {
@@ -44,7 +55,8 @@ export function StudentImport({ classId }: { classId: string }) {
     setBusy(true);
     setMessage("");
     try {
-      const result = await commitImport(classId, preview.filter((row) => !row.error).map((row) => row.row));
+      const result = await postImport<Awaited<ReturnType<typeof commitImport>>>("commit", classId,
+        preview.filter((row) => !row.error).map((row) => row.row));
       if (result.rows) setResults(result.rows);
       else setMessage(result.error);
     } catch {

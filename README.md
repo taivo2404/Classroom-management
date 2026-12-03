@@ -25,6 +25,8 @@ npm run dev:codespaces
 
 Mở cổng **3000** từ tab **Ports** và giữ ở chế độ **Private**. Lệnh `dev:codespaces` đọc API URL và khóa Publishable hoặc anon từ Supabase local, rồi truyền chúng cho Next.js. Lệnh cũng dùng URL chuyển tiếp của Codespace khi biến môi trường GitHub có sẵn. Để thử đăng ký qua email, cấu hình URL đó và đường dẫn `/auth/callback` trong phần `[auth]` của `supabase/config.toml`.
 
+Nếu Next.js báo `Invalid Server Actions request` khi gửi biểu mẫu, dừng Next.js rồi chạy `npm run dev:codespaces -- https://ten-codespace-3000.app.github.dev` với URL sao chép từ tab **Ports**. Terminal sẽ hiển thị địa chỉ được phép gửi biểu mẫu.
+
 ## Kiểm tra
 
 ```bash

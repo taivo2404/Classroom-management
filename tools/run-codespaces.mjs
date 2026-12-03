@@ -1,6 +1,13 @@
 import { spawn, spawnSync } from "node:child_process";
 import { parseEnv } from "node:util";
-import { getCodespaceUrl } from "./codespace-url.mjs";
+import { getCodespaceUrl, parseCodespaceUrl } from "./codespace-url.mjs";
+
+const [forwardedUrl] = process.argv.slice(2);
+const explicitUrl = parseCodespaceUrl(forwardedUrl);
+if (forwardedUrl && !explicitUrl) {
+  console.error("Dùng URL HTTPS của cổng Codespaces, ví dụ https://ten-codespace-3000.app.github.dev.");
+  process.exit(1);
+}
 
 const status = spawnSync("npx", ["--yes", "supabase", "status", "-o", "env"], {
   encoding: "utf8",
@@ -18,7 +25,9 @@ if (!apiUrl || !key || key.length < 20) {
 }
 
 const port = process.env.PORT ?? "3000";
-const siteUrl = getCodespaceUrl(port)?.origin ?? `http://localhost:${port}`;
+const codespaceUrl = explicitUrl ?? getCodespaceUrl(port);
+const siteUrl = codespaceUrl?.origin ?? `http://localhost:${port}`;
+if (codespaceUrl) console.log("Địa chỉ Codespaces dùng để gửi biểu mẫu:", codespaceUrl.origin);
 
 const next = spawn(process.execPath, [
   "node_modules/next/dist/bin/next", "dev", "--hostname", "0.0.0.0", "--port", String(port),
@@ -29,6 +38,7 @@ const next = spawn(process.execPath, [
     NEXT_PUBLIC_SUPABASE_URL: apiUrl,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
     NEXT_PUBLIC_SITE_URL: siteUrl,
+    ...(explicitUrl && { CLASSHUB_CODESPACE_URL: explicitUrl.origin }),
   },
 });
 next.once("error", (error) => {

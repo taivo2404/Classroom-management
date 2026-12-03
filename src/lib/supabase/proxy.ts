@@ -8,8 +8,15 @@ import type { Database } from "./database.types";
  * Đây KHÔNG phải kiểm soát truy cập: mọi trang/Server Action vẫn tự xác thực lại
  * bằng getUser() trong src/server/session.ts (Next.js docs: Proxy không thay thế authorization).
  */
-export async function updateSession(request: NextRequest) {
-  let response = NextResponse.next({ request });
+export async function updateSession(request: NextRequest, actionOrigin?: string) {
+  function continueRequest() {
+    if (!actionOrigin) return NextResponse.next({ request });
+    const headers = new Headers(request.headers);
+    headers.set("origin", actionOrigin);
+    return NextResponse.next({ request: { headers } });
+  }
+
+  let response = continueRequest();
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -20,7 +27,7 @@ export async function updateSession(request: NextRequest) {
       getAll: () => request.cookies.getAll(),
       setAll: (cookiesToSet) => {
         for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
-        response = NextResponse.next({ request });
+        response = continueRequest();
         for (const { name, value, options } of cookiesToSet) {
           response.cookies.set(name, value, options);
         }
